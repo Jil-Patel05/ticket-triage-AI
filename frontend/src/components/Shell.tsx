@@ -1,14 +1,14 @@
-import { Command } from 'cmdk'
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet } from 'react-router-dom'
 import {
   BarChart3, FlaskConical, Headset, Inbox, Moon, PanelLeftClose,
-  PanelLeftOpen, Plus, Search, Sun, Users, LogOut,
+  PanelLeftOpen, Search, Sun, Users, LogOut,
 } from 'lucide-react'
-import type { User } from '../api'
+import type { Session } from '../api'
+import { IndexingProgress } from './IndexingProgress'
+import { SearchPalette } from './SearchPalette'
 
 const upcomingSections = [
-  { label: 'Search', icon: Search },
   { label: 'Team', icon: Users },
   { label: 'Analytics', icon: BarChart3 },
   { label: 'Evaluation', icon: FlaskConical },
@@ -60,34 +60,8 @@ export function Brand() {
   )
 }
 
-function Palette({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
-  const navigate = useNavigate()
-  const commands = [
-    { name: 'Open ticket queue', path: '/tickets', icon: Inbox },
-    { name: 'Create a ticket', path: '/tickets/new', icon: Plus },
-    { name: 'Open requester form', path: '/submit', icon: Headset },
-  ]
-  return (
-    <dialog className="palette" ref={dialog} aria-labelledby="palette-title" onClick={(event) => {
-      if (event.target === event.currentTarget) event.currentTarget.close()
-    }}>
-      <h2 id="palette-title" className="sr-only">Ticket commands</h2>
-      <Command label="Ticket commands">
-        <div className="palette-input"><Search size={18} aria-hidden="true" /><Command.Input placeholder="Find a command…" /><kbd>Esc</kbd></div>
-        <Command.List>
-          <Command.Empty>No commands match.</Command.Empty>
-          {commands.map(({ name, path, icon: Icon }) => (
-            <Command.Item key={path} onSelect={() => { dialog.current?.close(); navigate(path) }}>
-              <Icon size={18} aria-hidden="true" />{name}
-            </Command.Item>
-          ))}
-        </Command.List>
-      </Command>
-    </dialog>
-  )
-}
-
-export function Shell({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+export function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+  const { user, token } = session
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 47.999rem)').matches)
   const dialog = useRef<HTMLDialogElement>(null)
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
@@ -95,7 +69,11 @@ export function Shell({ user, onSignOut }: { user: User; onSignOut: () => void }
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      const editing = event.target instanceof HTMLElement &&
+        event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+      const commandKey = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
+      const searchKey = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !editing && !dialog.current?.open
+      if (commandKey || searchKey) {
         event.preventDefault()
         if (dialog.current?.open) dialog.current.close()
         else dialog.current?.showModal()
@@ -118,7 +96,13 @@ export function Shell({ user, onSignOut }: { user: User; onSignOut: () => void }
                 <span className="sidebar-label">Tickets</span>
               </NavLink>
             </li>
-            {upcomingSections.filter(({ label }) => label === 'Search' || (label === 'Team' && user.role !== 'AGENT') || user.role === 'ADMIN').map(({ label, icon: Icon }) => (
+            <li>
+              <NavLink className="nav-item" aria-label="Search" to="/search" title="Search">
+                <Search size={18} aria-hidden="true" />
+                <span className="sidebar-label">Search</span>
+              </NavLink>
+            </li>
+            {upcomingSections.filter(({ label }) => (label === 'Team' && user.role !== 'AGENT') || user.role === 'ADMIN').map(({ label, icon: Icon }) => (
               <li key={label}>
                 <span className="nav-item" role="link" aria-label={label} aria-disabled="true" title={label}>
                   <Icon size={18} aria-hidden="true" />
@@ -145,8 +129,8 @@ export function Shell({ user, onSignOut }: { user: User; onSignOut: () => void }
           >
             <SidebarIcon aria-hidden="true" size={18} />
           </button>
-          <button className="command-trigger" type="button" aria-label="Open ticket commands" onClick={() => dialog.current?.showModal()}>
-            <Search size={16} aria-hidden="true" /><span>Find a command</span><kbd>Ctrl K</kbd>
+          <button className="command-trigger" type="button" aria-label="Open ticket search and commands" onClick={() => dialog.current?.showModal()}>
+            <Search size={16} aria-hidden="true" /><span>Search tickets or find a command</span><kbd>Ctrl K</kbd>
           </button>
           <div className="top-actions">
             <ThemeToggle />
@@ -160,11 +144,12 @@ export function Shell({ user, onSignOut }: { user: User; onSignOut: () => void }
             </details>
           </div>
         </header>
+        <IndexingProgress token={token} />
         <main className="workspace mx-auto" id="main" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
-      <Palette dialog={dialog} />
+      <SearchPalette dialog={dialog} token={token} />
     </div>
   )
 }

@@ -1,6 +1,9 @@
 package com.example.triage.ticket;
 
 import com.example.triage.auth.SignedInUser;
+import com.example.triage.messaging.EmbeddingRequested;
+import com.example.triage.similarity.EmbeddingIndex;
+import com.example.triage.similarity.TicketSearch;
 import com.example.triage.team.TeamDirectory;
 import com.example.triage.team.TeamDirectory.Assignee;
 import com.example.triage.team.TeamDirectory.Category;
@@ -10,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,20 +26,27 @@ import org.springframework.web.server.ResponseStatusException;
 class TicketService {
     private final TicketRepository tickets;
     private final TeamDirectory directory;
+    private final EmbeddingIndex index;
+    private final TicketSearch search;
+    private final ApplicationEventPublisher events;
 
-    TicketService(TicketRepository tickets, TeamDirectory directory) {
+    TicketService(TicketRepository tickets, TeamDirectory directory, EmbeddingIndex index,
+                  TicketSearch search, ApplicationEventPublisher events) {
         this.tickets = tickets;
         this.directory = directory;
+        this.index = index;
+        this.search = search;
+        this.events = events;
     }
 
     @Transactional
     long submit(TicketInput input) {
-        return tickets.save(new Ticket(input)).id;
+        return createTicket(input).id;
     }
 
     @Transactional
     TicketView create(TicketInput input) {
-        return views(List.of(tickets.save(new Ticket(input)))).getFirst();
+        return views(List.of(createTicket(input))).getFirst();
     }
 
     TicketView.Page list(TicketFilter filter, SignedInUser user) {
@@ -46,13 +57,21 @@ class TicketService {
 
     TicketView.Detail detail(long id) {
         var ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
-        return new TicketView.Detail(views(List.of(ticket)).getFirst(), null, List.of(), List.of(), List.of());
+        return new TicketView.Detail(views(List.of(ticket)).getFirst(), null,
+                search.similar(id), search.resolutions(id), List.of());
     }
 
     @Transactional
     TicketView update(long id, TicketInput input) {
+        index.lockForWrite();
         var ticket = editable(id);
+        boolean textChanged = !ticket.title.equals(input.title().strip()) ||
+                !ticket.description.equals(input.description().strip());
         ticket.apply(input);
+        if (textChanged) {
+            index.invalidate(id);
+            events.publishEvent(new EmbeddingRequested(id));
+        }
         return views(List.of(ticket)).getFirst();
     }
 
@@ -61,7 +80,16 @@ class TicketService {
         if (user.role() != SignedInUser.Role.ADMIN) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only administrators can delete tickets.");
         }
-        tickets.delete(editable(id));
+        index.lockForWrite();
+        var ticket = editable(id);
+        index.invalidate(id);
+        tickets.delete(ticket);
+    }
+
+    private Ticket createTicket(TicketInput input) {
+        var ticket = tickets.save(new Ticket(input));
+        events.publishEvent(new EmbeddingRequested(ticket.id));
+        return ticket;
     }
 
     private Ticket editable(long id) {

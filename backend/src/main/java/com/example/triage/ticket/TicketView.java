@@ -1,5 +1,7 @@
 package com.example.triage.ticket;
 
+import com.example.triage.similarity.TicketSearch.Resolution;
+import com.example.triage.similarity.TicketSearch.Similar;
 import com.example.triage.team.TeamDirectory.Assignee;
 import com.example.triage.team.TeamDirectory.Category;
 import com.example.triage.team.TeamDirectory.Team;
@@ -12,6 +14,6 @@ record TicketView(long id, String title, String description, String requesterNam
                   Instant resolvedAt, Instant createdAt, Instant updatedAt) {
     record Page(List<TicketView> items, int page, int size, long totalElements, int totalPages) {}
 
-    record Detail(TicketView ticket, Object prediction, List<Object> similar,
-                  List<Object> suggestedResolutions, List<Object> feedback) {}
+    record Detail(TicketView ticket, Object prediction, List<Similar> similar,
+                  List<Resolution> suggestedResolutions, List<Object> feedback) {}
 }

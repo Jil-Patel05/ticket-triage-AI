@@ -19,6 +19,10 @@ const categoryStyle = {
 
 export const priorities: Priority[] = ['P1', 'P2', 'P3', 'P4']
 
+export function similarityLabel(score: number) {
+  return `${Math.round(Math.max(0, Math.min(score, 1)) * 100)}% similar`
+}
+
 export function StatusBadge({ status }: { status: Status }) {
   return <span className="chip status-chip" data-status={status}>{statusLabels[status]}</span>
 }

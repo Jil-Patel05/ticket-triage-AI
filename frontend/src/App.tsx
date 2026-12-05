@@ -5,6 +5,7 @@ import type { Session } from './api'
 import { Shell } from './components/Shell'
 import { LoginPage } from './pages/LoginPage'
 import { QueuePage } from './pages/QueuePage'
+import { SearchPage } from './pages/SearchPage'
 import { TicketDetailPage } from './pages/TicketDetailPage'
 
 const PublicSubmitPage = lazy(() => import('./pages/TicketFormPage').then(({ PublicSubmitPage: page }) => ({ default: page })))
@@ -44,13 +45,19 @@ export function App() {
       <Route path="/login" element={session ? <Navigate replace to="/tickets" /> : <LoginPage onLogin={signIn} />} />
       <Route path="/submit" element={<Suspense fallback={<p className="standalone-card" role="status">Loading form…</p>}><PublicSubmitPage /></Suspense>} />
       {session ? (
-        <Route element={<Shell user={session.user} onSignOut={signOut} />}>
+        <Route element={<Shell session={session} onSignOut={signOut} />}>
+          <Route path="/search" element={<SearchPage session={session} />} />
           <Route path="/tickets" element={<QueuePage session={session} />} />
           <Route path="/tickets/new" element={<Suspense fallback={<p role="status">Loading form…</p>}><TicketFormPage session={session} /></Suspense>} />
           <Route path="/tickets/:id" element={<TicketDetailPage session={session} />} />
           <Route path="/tickets/:id/edit" element={<Suspense fallback={<p role="status">Loading form…</p>}><TicketFormPage session={session} /></Suspense>} />
         </Route>
-      ) : <Route path="/tickets/*" element={<Navigate replace to="/login" />} />}
+      ) : (
+        <>
+          <Route path="/tickets/*" element={<Navigate replace to="/login" />} />
+          <Route path="/search" element={<Navigate replace to="/login" />} />
+        </>
+      )}
       <Route path="*" element={<Navigate replace to="/tickets" />} />
     </Routes>
   )

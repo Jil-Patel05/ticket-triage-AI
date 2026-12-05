@@ -16,7 +16,14 @@ export type Ticket = Omit<TicketInput, 'requesterName' | 'requesterEmail'> & {
   team: Team | null; assignee: Pick<Member, 'id' | 'fullName'> | null; routingSource: 'AI' | 'HUMAN' | null
   createdAt: string; updatedAt: string; resolvedAt: string | null; resolutionNotes: string | null
 }
-export type TicketDetail = { ticket: Ticket }
+export type SearchMode = 'semantic' | 'keyword'
+export type SearchResult = { ticketId: number; title: string; excerpt: string; status: Status; category: string | null; score: number }
+export type IndexProgress = { total: number; indexed: number }
+export type SimilarTicket = {
+  ticketId: number; title: string; score: number; kind: 'DUPLICATE' | 'SIMILAR'; status: Status; resolutionSnippet: string | null
+}
+export type SuggestedResolution = { fromTicketId: number; title: string; score: number; notes: string }
+export type TicketDetail = { ticket: Ticket; similar: SimilarTicket[]; suggestedResolutions: SuggestedResolution[] }
 export type TicketPage = { items: Ticket[]; page: number; size: number; totalElements: number; totalPages: number }
 
 export class ApiError extends Error {
@@ -40,4 +47,9 @@ export async function api<T>(path: string, options: { token?: string; method?: s
   }
   if (response.status === 204) return undefined as T
   return response.json()
+}
+
+export function searchTickets(mode: SearchMode, query: string, token: string, signal?: AbortSignal, limit = 10) {
+  const params = new URLSearchParams({ q: query, limit: String(limit) })
+  return api<SearchResult[]>(`/search/${mode}?${params}`, { token, signal })
 }

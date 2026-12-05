@@ -1,6 +1,6 @@
 # Smart Support Ticket Triage
 
-AcmeCloud is a fictional support workspace for the ticket triage project. Phase 1 adds role-based sign-in, a filterable ticket queue, internal ticket management, and a public request form.
+AcmeCloud is a fictional support workspace for the ticket triage project. The application includes role-based sign-in, ticket management, local embeddings, and search.
 
 ## Run locally
 
@@ -14,6 +14,14 @@ Allow at least 8 GB of memory for Docker. On the first run, Docker downloads the
 
 If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port.
 
+| Open                                                | What to check                                                                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [Agent workspace](http://localhost:3000/tickets)    | Sign in, filter and page through the queue, and open a ticket.                                                    |
+| [Requester form](http://localhost:3000/submit)      | Submit without signing in and receive a ticket number.                                                            |
+| [Ticket search](http://localhost:3000/search)       | Compare semantic and keyword results for the same query.                                                          |
+| [API health](http://localhost:8080/actuator/health) | The API responds with `{"status":"UP"}`.                                                                          |
+| [Swagger UI](http://localhost:8080/swagger-ui.html) | Call login to get a JWT, then use **Authorize** for authenticated endpoints.                                      |
+| [RabbitMQ management](http://localhost:15672)       | Sign in with `triage` / `triage_rabbit_password` by default. The triage, embedding and dead-letter queues appear. |
 | Open                                                | What to check                                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [Agent workspace](http://localhost:3000/tickets)    | Sign in, filter and page through the queue, and open a ticket.                                                    |
@@ -46,16 +54,24 @@ Each team has a lead and two agents. `DEMO_PASSWORD` sets the password for accou
 
 The first startup imports 400 labeled sample tickets if the ticket table is empty. A restart preserves existing tickets. The held-out evaluation and demo CSVs are kept in application resources for later phases. The queue supports status, category, priority, urgency, team, assignee, title search, sorting and pagination. New tickets can be edited while their status is `NEW`. Only admins can delete new tickets or change category mappings.
 
+## Embeddings and search
+
+The API queues missing ticket IDs through `ticket.embed` after startup seeding. It also queues new tickets and edits to ticket text after the database commit. The worker loads each ticket, generates its embedding with Ollama, and stores the 768-dimensional vector and model name in PostgreSQL. Tickets can be submitted while indexing runs. The app shows indexing progress and RabbitMQ shows the queue depth. Three failed processing attempts send a job to `ticket.embed.dlq`. Restarting the API queues missing vectors again.
+
+Search for `can't log in` in both modes to compare retrieval based on meaning with PostgreSQL full-text matching. Press Ctrl/Cmd+K or / in the workspace to search from the command palette. Ticket detail shows scored similar tickets and relevant past resolutions. A cosine similarity of at least 0.75 qualifies as similar by default, and at least 0.90 is flagged as a likely duplicate. The flag is a suggestion for review. Changes to `SIMILAR_THRESHOLD` or `DUPLICATE_THRESHOLD` take effect after restart using the saved vectors.
+
+For `nomic-embed-text`, documents use the `search_document:` prefix and queries use `search_query:`. Document input is the title and description, trimmed to 2,000 characters. The existing schema expects 768 dimensions. Selecting another model with the same dimension queues a fresh backfill at startup. Keyword search stays available when Ollama is unavailable.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
     Browser --> Nginx --> API
     API --> Postgres["PostgreSQL + pgvector"]
-    API -->|hello| RabbitMQ --> Worker
+    API -->|Ticket IDs and startup smoke message| RabbitMQ --> Worker
     Worker --> Postgres
     API -. Spring AI configuration .-> Ollama
     Worker -. Spring AI configuration .-> Ollama
 ```
 
-The API and worker share one Spring Boot image. The API serves HTTP and publishes a startup smoke message. The worker consumes it with its web server disabled. Nginx serves the React workspace and proxies `/api/` to Spring Boot. Embedding and ticket triage jobs are scheduled for later phases. See the [build specification](ticket-triage-spec-v2.md) and [working instructions](instructions.md).
+The API and worker share one Spring Boot image. The API serves HTTP and the worker consumes RabbitMQ jobs with its web server disabled. Nginx serves the React workspace and proxies `/api/` to Spring Boot. Phase 3 adds automated triage decisions and assignment. See the [build specification](ticket-triage-spec-v2.md) and [working instructions](instructions.md).

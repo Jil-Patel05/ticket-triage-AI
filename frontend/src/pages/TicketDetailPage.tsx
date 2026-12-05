@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { api, type Session, type TicketDetail } from '../api'
-import { CategoryBadge, PriorityBadge, StatusBadge, TicketTime } from '../components/TicketLabels'
+import { CategoryBadge, PriorityBadge, similarityLabel, StatusBadge, TicketTime } from '../components/TicketLabels'
 
 export function TicketDetailPage({ session }: { session: Session }) {
   const { id } = useParams()
@@ -13,6 +13,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
   const detail = useQuery({
     queryKey: ['ticket', id],
     queryFn: ({ signal }) => api<TicketDetail>(`/tickets/${id}`, { token: session.token, signal }),
+    refetchInterval: 10000,
   })
   const remove = useMutation({
     mutationFn: () => api<void>(`/tickets/${id}`, { token: session.token, method: 'DELETE' }),
@@ -22,7 +23,8 @@ export function TicketDetailPage({ session }: { session: Session }) {
       client.removeQueries({ queryKey: ['ticket', id] })
     },
   })
-  const ticket = detail.data?.ticket
+  const result = detail.data
+  const ticket = result?.ticket
 
   return (
     <>
@@ -31,7 +33,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
         detail.isError ? <div className="queue-panel form-panel" role="alert">
           <p>{detail.error.message}</p>
           <button type="button" className="button" onClick={() => detail.refetch()}>Try again</button>
-        </div> : ticket && (
+        </div> : ticket && result && (
           <>
             <div className="detail-heading">
               <div><span className="ticket-id">#{ticket.id}</span><h1>{ticket.title}</h1></div>
@@ -60,6 +62,26 @@ export function TicketDetailPage({ session }: { session: Session }) {
                   {ticket.requesterName && <dl className="detail-facts"><div><dt>Requester</dt><dd>{ticket.requesterName}</dd></div>{ticket.requesterEmail && <div><dt>Email</dt><dd>{ticket.requesterEmail}</dd></div>}</dl>}
                 </section>
                 {ticket.resolutionNotes && <section className="queue-panel detail-panel" aria-labelledby="ticket-resolution"><h2 id="ticket-resolution">Resolution</h2><p className="ticket-body">{ticket.resolutionNotes}</p></section>}
+                <section className="queue-panel detail-panel" aria-labelledby="ticket-similar">
+                  <h2 id="ticket-similar">Similar tickets</h2>
+                  {result.similar.length ? (
+                    <ul className="related-tickets">
+                      {result.similar.map((match) => (
+                        <li key={match.ticketId}>
+                          <div className="match-heading">
+                            <Link className="match-link" to={`/tickets/${match.ticketId}`}><span className="ticket-id">#{match.ticketId}</span>{match.title}</Link>
+                            <span className="score-chip">{similarityLabel(match.score)}</span>
+                          </div>
+                          <div className="detail-meta">
+                            <StatusBadge status={match.status} />
+                            {match.kind === 'DUPLICATE' && <span className="chip duplicate-match">Likely duplicate</span>}
+                          </div>
+                          {match.resolutionSnippet && <p>{match.resolutionSnippet}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="text-ink-muted">No close matches yet.</p>}
+                </section>
               </div>
               <aside className="detail-side">
                 <section className="queue-panel detail-panel" aria-labelledby="ticket-routing">
@@ -71,6 +93,22 @@ export function TicketDetailPage({ session }: { session: Session }) {
                     <div><dt>Assignee</dt><dd>{ticket.assignee?.fullName ?? 'Unassigned'}</dd></div>
                   </dl>
                 </section>
+                {result.suggestedResolutions.length > 0 && (
+                  <section className="queue-panel detail-panel" aria-labelledby="suggested-resolutions">
+                    <h2 id="suggested-resolutions">Past resolutions</h2>
+                    <ul className="related-tickets">
+                      {result.suggestedResolutions.map((resolution) => (
+                        <li key={resolution.fromTicketId}>
+                          <div className="match-heading">
+                            <Link className="match-link" to={`/tickets/${resolution.fromTicketId}`}><span className="ticket-id">#{resolution.fromTicketId}</span>{resolution.title}</Link>
+                            <span className="score-chip">{similarityLabel(resolution.score)}</span>
+                          </div>
+                          <p>{resolution.notes}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 <section className="queue-panel detail-panel" aria-labelledby="ticket-ai">
                   <h2 id="ticket-ai"><Sparkles size={18} aria-hidden="true" />AI suggestions</h2>
                   <p className="text-ink-muted">There are no suggestions for this ticket yet.</p>
