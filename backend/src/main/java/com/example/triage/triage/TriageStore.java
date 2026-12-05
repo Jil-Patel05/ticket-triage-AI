@@ -34,14 +34,14 @@ public class TriageStore {
         this.threshold = threshold;
     }
 
-    public Optional<Input> claim(TriageRequested request, UUID claim) {
-        // A broker retry or redelivery can resume its own claim. Competing publishes get a different claim ID.
+    public Optional<Input> claim(TriageRequested request, UUID claim, boolean resume) {
+        // Only a retry or broker redelivery can resume its own claim, even when a new publish copies its ID.
         return jdbc.sql("""
                 UPDATE tickets SET status='TRIAGING', triage_claim=:claim, updated_at=now(), triage_error=NULL
                 WHERE id=:id AND triage_run=:run
-                  AND (status='NEW' OR (status='TRIAGING' AND triage_claim=:claim))
+                  AND (status='NEW' OR (:resume AND status='TRIAGING' AND triage_claim=:claim))
                 RETURNING title,description
-                """).param("id", request.ticketId()).param("run", request.run()).param("claim", claim)
+                """).param("id", request.ticketId()).param("run", request.run()).param("claim", claim).param("resume", resume)
                 .query(Input.class).optional();
     }
 

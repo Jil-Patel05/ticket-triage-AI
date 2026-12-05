@@ -15,6 +15,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.retry.support.RetrySynchronizationManager;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -43,7 +44,10 @@ class TriageConsumer {
     @RabbitListener(queues = RabbitConfig.TRIAGE_QUEUE)
     void consume(Message message) {
         var job = job(message);
-        var input = store.claim(job.request(), job.claim()).orElse(null);
+        var retry = RetrySynchronizationManager.getContext();
+        boolean resume = Boolean.TRUE.equals(message.getMessageProperties().getRedelivered())
+                || (retry != null && retry.getRetryCount() > 0);
+        var input = store.claim(job.request(), job.claim(), resume).orElse(null);
         if (input == null) return;
 
         long started = System.nanoTime();
