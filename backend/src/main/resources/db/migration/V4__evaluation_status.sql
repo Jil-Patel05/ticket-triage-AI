@@ -1,0 +1,8 @@
+ALTER TABLE evaluation_runs
+  ADD COLUMN status VARCHAR(12) NOT NULL DEFAULT 'COMPLETED'
+    CHECK (status IN ('RUNNING', 'COMPLETED', 'FAILED')),
+  ADD COLUMN processed INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN total INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN error TEXT;
+
+CREATE UNIQUE INDEX evaluation_one_active_run ON evaluation_runs(status) WHERE status = 'RUNNING';

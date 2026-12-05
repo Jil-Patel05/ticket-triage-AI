@@ -10,8 +10,11 @@ import { SearchPalette } from './SearchPalette'
 
 const upcomingSections = [
   { label: 'Team', icon: Users },
-  { label: 'Analytics', icon: BarChart3 },
-  { label: 'Evaluation', icon: FlaskConical },
+]
+
+const adminSections = [
+  { label: 'Analytics', icon: BarChart3, path: '/analytics' },
+  { label: 'Evaluation', icon: FlaskConical, path: '/admin/evaluation' },
 ]
 
 const themePreference = window.matchMedia('(prefers-color-scheme: dark)')
@@ -108,6 +111,13 @@ export function Shell({ session, onSignOut }: { session: Session; onSignOut: () 
                   <Icon size={18} aria-hidden="true" />
                   <span className="sidebar-label">{label}</span>
                 </span>
+              </li>
+            ))}
+            {user.role === 'ADMIN' && adminSections.map(({ label, icon: Icon, path }) => (
+              <li key={path}>
+                <NavLink className="nav-item" aria-label={label} to={path} title={label}>
+                  <Icon size={18} aria-hidden="true" /><span className="sidebar-label">{label}</span>
+                </NavLink>
               </li>
             ))}
           </ul>

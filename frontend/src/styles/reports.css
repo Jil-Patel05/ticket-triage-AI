@@ -1,0 +1,28 @@
+.report-page { display: grid; gap: 1rem; min-width: 0; }
+.report-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.report-heading h1, .report-heading h2, .report-card h2 { margin: 0; }
+.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.report-card { padding: 1rem; border: 1px solid var(--line); border-radius: .625rem; min-width: 0; background: var(--surface); }
+.report-card h2 { font-size: 1.125rem; }
+.report-card progress { width: 100%; margin-top: .5rem; accent-color: var(--teal); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem; margin: 0; padding: 0; }
+.metrics div { border-block-start: 1px solid var(--line); padding-block: .5rem; }
+.metrics dt, .report-meta { color: var(--ink-muted); font-size: .875rem; }
+.metrics dd { margin: .25rem 0 0; font-size: 1.45rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.report-bars, .report-values { list-style: none; padding: 0; margin: .75rem 0 0; }
+.report-bars li, .report-values li { display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; margin-block: .5rem; }
+.report-track { grid-column: 1 / -1; border-radius: 10px; background: var(--line); overflow: hidden; height: .35rem; }
+.report-track span { display: block; height: 100%; border-radius: inherit; background: var(--teal); }
+.report-card svg { width: 100%; max-height: 12rem; }
+.chart-axis { stroke: var(--line); fill: none; }
+.chart-line { stroke: var(--teal); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.chart-dashed { stroke: var(--ai); stroke-dasharray: 4 4; }
+.sweep-chart { margin: .75rem 0; }
+.report-card summary { cursor: pointer; margin-block: .75rem .25rem; }
+.report-scroll { overflow-x: auto; }
+.sweep-scroll { max-height: 22rem; }
+.report-card table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-block-start: .5rem; }
+.report-card th, .report-card td { text-align: left; border-block-end: 1px solid var(--line); padding: .5rem; }
+.report-card th { font-weight: 650; }
+.matrix-match { background: var(--teal-soft); font-weight: 700; }
+@media (max-width: 62rem) { .report-grid { grid-template-columns: minmax(0, 1fr); } }
