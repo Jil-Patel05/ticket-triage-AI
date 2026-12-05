@@ -1,0 +1,102 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-triage}
+      POSTGRES_USER: ${POSTGRES_USER:-triage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-triage_dev_password}
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-triage}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-triage_rabbit_password}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq
+    healthcheck:
+      # Check the AMQP listener without starting a second Erlang VM.
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/5672"]
+      start_period: 60s
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    ports: ["127.0.0.1:11434:11434"]
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/11434"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
+    entrypoint: ["/bin/sh", "-ec", "ollama pull \"$$EMBEDDING_MODEL\" && ollama pull \"$$CHAT_MODEL\""]
+    restart: "no"
+
+  api:
+    build: ./backend
+    image: triage-backend
+    pull_policy: build
+    depends_on: &backend-dependencies
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
+    environment:
+      <<: &backend-environment
+        SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-triage}
+        SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-triage}
+        SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-triage_dev_password}
+        RABBITMQ_HOST: rabbitmq
+        RABBITMQ_USER: ${RABBITMQ_USER:-triage}
+        RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-triage_rabbit_password}
+        OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+        CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
+      SPRING_PROFILES_ACTIVE: api
+    ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
+
+  worker:
+    image: triage-backend
+    pull_policy: never
+    depends_on: *backend-dependencies
+    environment:
+      <<: *backend-environment
+      SPRING_PROFILES_ACTIVE: worker
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_started
+        restart: true
+    ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:80"]
+
+volumes:
+  pgdata:
+  rabbitmq:
+  ollama:

@@ -1,0 +1,9 @@
+.env
+.docker-cli/
+.phase0-*/
+backend/target/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+.idea/
+.vscode/

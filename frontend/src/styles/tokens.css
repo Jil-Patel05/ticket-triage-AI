@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', 'Public Sans', sans-serif;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-teal: var(--teal);
+  --color-teal-hover: var(--teal-hover);
+  --color-teal-soft: var(--teal-soft);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-p1: var(--p1);
+  --color-p2: var(--p2);
+  --color-p3: var(--p3);
+  --color-p4: var(--p4);
+  --color-category-login: var(--category-login);
+  --color-category-account: var(--category-account);
+  --color-category-billing: var(--category-billing);
+  --color-category-bug: var(--category-bug);
+  --color-category-integration: var(--category-integration);
+  --color-category-outage: var(--category-outage);
+  --color-category-feature: var(--category-feature);
+  --color-category-general: var(--category-general);
+  --radius-control: 6px;
+  --radius-panel: 10px;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f4f6f5, #0f1419);
+  --surface: light-dark(#ffffff, #171e26);
+  --ink: light-dark(#17212b, #e6ebf0);
+  --ink-muted: light-dark(#5a6877, #9aa7b4);
+  --line: light-dark(#dce2e6, #28323d);
+  --teal: light-dark(#0b7a75, #3fb8b0);
+  --teal-hover: light-dark(#096560, #72d0ca);
+  --teal-soft: light-dark(#e8f2f1, #1e343b);
+  --ai: light-dark(#5b4bdb, #8c80ff);
+  --ai-soft: light-dark(#eceafd, #292448);
+  --p1: light-dark(#c62828, #f16e6e);
+  --p2: light-dark(#e8710a, #f69445);
+  --p3: light-dark(#c99700, #e0b634);
+  --p4: light-dark(#6b7c8c, #97aabc);
+  --category-login: light-dark(#356583, #86bddd);
+  --category-account: light-dark(#41685c, #89c3ae);
+  --category-billing: light-dark(#805b76, #d6a3c8);
+  --category-bug: light-dark(#805a38, #d5ae85);
+  --category-integration: light-dark(#306c77, #8bc6d2);
+  --category-outage: light-dark(#8a4e59, #de9da8);
+  --category-feature: light-dark(#67642f, #c9c582);
+  --category-general: light-dark(#59617a, #a8b5d0);
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
