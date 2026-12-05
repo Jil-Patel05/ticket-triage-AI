@@ -20,6 +20,7 @@ final class EvaluationMetrics {
     static Report report(List<Result> results, Map<String, Integer> teams, long keywordHits, Config config,
                          int llmResults) {
         var strategies = Arrays.stream(Strategy.values())
+                .filter(strategy -> config.includeLlm() || strategy == Strategy.KNN_ONLY)
                 .map(strategy -> classify(results, teams, strategy, config.autoRoute())).toList();
         var pairs = new ArrayList<Pair>();
         long semanticHits = 0;
@@ -46,7 +47,8 @@ final class EvaluationMetrics {
         }
         return new Report(results.size(), llmResults, strategies, duplicateAt(pairs, config.duplicate()),
                 duplicateSweep, ratio(semanticHits, possibleHits), ratio(keywordHits, possibleHits),
-                latency(results, Result::embedMs), latency(results, Result::llmMs), latency(results, Result::totalMs));
+                latency(results, Result::embedMs), config.includeLlm() ? latency(results, Result::llmMs) : null,
+                latency(results, Result::totalMs));
     }
 
     private static StrategyMetrics classify(List<Result> results, Map<String, Integer> teams, Strategy strategy,

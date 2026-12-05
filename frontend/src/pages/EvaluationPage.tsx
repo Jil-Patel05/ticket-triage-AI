@@ -16,23 +16,24 @@ type Strategy = {
 }
 type Report = {
   samples: number; llmResults: number; strategies: Strategy[]; duplicates: Duplicate; duplicateSweep: Duplicate[]
-  semanticRecall: number; keywordRecall: number; embedding: Latency; llm: Latency; total: Latency
+  semanticRecall: number; keywordRecall: number; embedding: Latency; llm: Latency | null; total: Latency
 }
 type Run = {
   id: number; createdAt: string; status: 'RUNNING' | 'COMPLETED' | 'FAILED'; processed: number; total: number
-  error: string | null; config: { chatModel: string; embeddingModel: string; k: number }; report: Report
+  error: string | null; config: { chatModel: string; embeddingModel: string; k: number; includeLlm?: boolean }; report: Report
 }
 const strategyName = { KNN_ONLY: 'kNN only', LLM_ONLY: 'LLM only', HYBRID: 'Hybrid' }
 
 export function EvaluationPage({ session }: { session: Session }) {
   const queryClient = useQueryClient()
+  const [includeLlm, setIncludeLlm] = useState(true)
   const key = ['evaluation']
   const query = useQuery({
     queryKey: key, queryFn: () => api<Run | null>('/admin/evaluation/latest', { token: session.token }),
     refetchInterval: (query) => query.state.data?.status === 'RUNNING' ? 2500 : false,
   })
   const start = useMutation({
-    mutationFn: () => api<Run>('/admin/evaluation/run', { token: session.token, method: 'POST' }),
+    mutationFn: () => api<Run>('/admin/evaluation/run', { token: session.token, method: 'POST', body: { includeLlm } }),
     onSuccess: (run) => queryClient.setQueryData(key, run),
   })
   const run = query.data
@@ -43,6 +44,8 @@ export function EvaluationPage({ session }: { session: Session }) {
         Run evaluation
       </button>
     </header>
+    <label className="checkbox-field"><input type="checkbox" checked={includeLlm} onChange={event => setIncludeLlm(event.target.checked)}
+      disabled={run?.status === 'RUNNING' || start.isPending} />Include the local chat model</label>
     {query.isPending && <p role="status">Loading evaluation…</p>}
     {query.isError && <p role="alert">{query.error.message} <button className="button" onClick={() => query.refetch()}>Retry</button></p>}
     {start.isError && <p role="alert">{start.error.message}</p>}
@@ -53,8 +56,8 @@ export function EvaluationPage({ session }: { session: Session }) {
     </div>}
     {run?.status === 'FAILED' && <p role="alert">{run.error}</p>}
     {run?.status === 'COMPLETED' && <>
-      <p className="report-meta">{new Date(run.createdAt).toLocaleString()} · {run.report.samples} held-out tickets · {run.config.embeddingModel} · {run.config.chatModel} · k = {run.config.k}</p>
-      <p>Valid LLM responses for {run.report.llmResults} of {run.report.samples} tickets. Missing predictions count as incorrect.</p>
+      <p className="report-meta">{new Date(run.createdAt).toLocaleString()} · {run.report.samples} held-out tickets · {run.config.embeddingModel} · k = {run.config.k}</p>
+      {run.config.includeLlm !== false && <p>{run.config.chatModel} produced valid responses for {run.report.llmResults} of {run.report.samples} tickets. Missing predictions count as incorrect.</p>}
       <EvaluationReport report={run.report} />
     </>}
   </section>
@@ -80,8 +83,8 @@ function EvaluationReport({ report }: { report: Report }) {
     </section>
     <section className="report-card">
       <header className="report-heading"><h2>Confusion matrix</h2>
-        <label>Strategy <select value={mode} onChange={event => setMode(event.target.value as Strategy['strategy'])}>
-          {Object.entries(strategyName).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <label>Strategy <select value={active.strategy} onChange={event => setMode(event.target.value as Strategy['strategy'])}>
+          {report.strategies.map(({ strategy }) => <option key={strategy} value={strategy}>{strategyName[strategy]}</option>)}
         </select></label>
       </header>
       <div className="report-scroll" tabIndex={0} role="region" aria-label="Confusion matrix table"><table>
@@ -99,7 +102,7 @@ function EvaluationReport({ report }: { report: Report }) {
     </section>
     <div className="report-grid">
       <section className="report-card"><h2>Auto-route threshold sweep</h2>
-        <p className="report-meta">{strategyName[mode]} · precision measures the mapped team</p>
+        <p className="report-meta">{strategyName[active.strategy]} · precision measures the mapped team</p>
         <Sweep values={active.routingSweep.map(point => [point.coverage, point.routed ? point.precision : null])}
           label="Auto-route coverage and precision by threshold" legend="Coverage · Team precision" />
         <div className="report-scroll"><table><thead><tr><th scope="col">Threshold</th><th scope="col">Coverage</th><th scope="col">Precision</th></tr></thead>
@@ -124,7 +127,7 @@ function EvaluationReport({ report }: { report: Report }) {
       <section className="report-card"><h2>Latency</h2>
         <table><thead><tr><th scope="col">Stage</th><th scope="col">p50</th><th scope="col">p95</th></tr></thead>
           <tbody>{([['Embedding', report.embedding], ['LLM', report.llm], ['Total', report.total]] as const).map(([name, time]) =>
-            <tr key={name}><th scope="row">{name}</th><td>{time.p50} ms</td><td>{time.p95} ms</td></tr>)}</tbody>
+            time && <tr key={name}><th scope="row">{name}</th><td>{time.p50} ms</td><td>{time.p95} ms</td></tr>)}</tbody>
         </table>
       </section>
     </div>

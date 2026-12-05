@@ -53,7 +53,7 @@ class EvaluationRunner {
         this.json = json;
         this.embeddings = embeddings;
         this.triage = triage;
-        this.config = new Config(embeddings.modelName(), chatModel, k, autoRoute, duplicate);
+        this.config = new Config(embeddings.modelName(), chatModel, k, autoRoute, duplicate, true);
         try (var stream = new ClassPathResource("data/eval_tickets.csv").getInputStream();
              var rows = new CsvMapper().readerFor(Sample.class).with(CsvSchema.emptySchema().withHeader())
                      .<Sample>readValues(stream)) {
@@ -69,7 +69,7 @@ class EvaluationRunner {
                 """).update();
     }
 
-    Run start() {
+    Run start(boolean includeLlm) {
         long indexed = jdbc.sql("""
                 SELECT count(*) FROM ticket_embeddings e JOIN tickets t ON t.id = e.ticket_id
                 WHERE t.source = 'SEED' AND t.is_labeled AND e.model = :model
@@ -79,17 +79,19 @@ class EvaluationRunner {
         if (indexed < config.k() || indexed < training) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Wait for the training tickets to finish indexing.");
         }
+        var settings = new Config(config.embeddingModel(), config.chatModel(), config.k(), config.autoRoute(),
+                config.duplicate(), includeLlm);
         long id;
         try {
             id = jdbc.sql("""
                     INSERT INTO evaluation_runs (config, report, status, total)
                     VALUES (CAST(:config AS jsonb), '{}'::jsonb, 'RUNNING', :total) RETURNING id
-                    """).param("config", json.valueToTree(config).toString()).param("total", samples.size())
+                    """).param("config", json.valueToTree(settings).toString()).param("total", samples.size())
                     .query(Long.class).single();
         } catch (DuplicateKeyException running) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An evaluation is already running.");
         }
-        Thread.ofVirtual().name("evaluation-" + id).start(() -> evaluate(id));
+        Thread.ofVirtual().name("evaluation-" + id).start(() -> evaluate(id, settings));
         return run(id);
     }
 
@@ -114,7 +116,7 @@ class EvaluationRunner {
                 }).single();
     }
 
-    private void evaluate(long id) {
+    private void evaluate(long id, Config settings) {
         try {
             var teams = new LinkedHashMap<String, Integer>();
             jdbc.sql("SELECT code, default_team_id FROM categories ORDER BY id").query((rs, row) ->
@@ -127,17 +129,19 @@ class EvaluationRunner {
                 float[] vector = embeddings.embedDocument(sample.title(), sample.description());
                 long embedMs = elapsed(started);
                 var evidence = triage.evidence(sample.title(), sample.description(), Arrays.toString(vector),
-                        0, Strategy.HYBRID, true);
+                        0, settings.includeLlm() ? Strategy.HYBRID : Strategy.KNN_ONLY, true);
                 if (evidence.llm() != null) llmResults++;
                 var decisions = new EnumMap<Strategy, Decision>(Strategy.class);
                 for (var strategy : Strategy.values()) {
-                    decisions.put(strategy, triage.decide(evidence, strategy, false));
+                    if (settings.includeLlm() || strategy == Strategy.KNN_ONLY) {
+                        decisions.put(strategy, triage.decide(evidence, strategy, false));
+                    }
                 }
                 results.add(new Result(sample, vector, decisions, embedMs, evidence.llmMs(), elapsed(started)));
                 jdbc.sql("UPDATE evaluation_runs SET processed = :processed WHERE id = :id")
                         .param("processed", results.size()).param("id", id).update();
             }
-            var report = EvaluationMetrics.report(results, teams, keywordHits(), config, llmResults);
+            var report = EvaluationMetrics.report(results, teams, keywordHits(), settings, llmResults);
             jdbc.sql("UPDATE evaluation_runs SET status = 'COMPLETED', report = CAST(:report AS jsonb) WHERE id = :id")
                     .param("report", json.valueToTree(report).toString()).param("id", id).update();
         } catch (RuntimeException error) {
@@ -175,7 +179,7 @@ class EvaluationRunner {
 
     public record Run(long id, OffsetDateTime createdAt, String status, int processed, int total, String error,
                       JsonNode config, JsonNode report) {}
-    record Config(String embeddingModel, String chatModel, int k, double autoRoute, double duplicate) {}
+    record Config(String embeddingModel, String chatModel, int k, double autoRoute, double duplicate, boolean includeLlm) {}
     record Result(Sample sample, float[] vector, Map<Strategy, Decision> decisions, long embedMs, long llmMs,
                   long totalMs) {}
     @JsonIgnoreProperties(ignoreUnknown = true)
