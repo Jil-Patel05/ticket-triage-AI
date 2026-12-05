@@ -38,7 +38,7 @@ class TriagePublisher {
     void recoverStalledTickets() {
         jdbc.sql("""
                 UPDATE tickets SET status='TRIAGE_FAILED', triage_claim=NULL, updated_at=now(),
-                    triage_error='The worker did not finish in time.'
+                    triage_error='Triage timed out. Run triage again or set the ticket fields yourself.'
                 WHERE status='TRIAGING' AND updated_at < now() - interval '5 minutes'
                 """).update();
         for (var request : jdbc.sql("""

@@ -64,7 +64,7 @@ For `nomic-embed-text`, documents use the `search_document:` prefix and queries 
 
 ## Triage and assignment
 
-The default `HYBRID` strategy combines the votes of seven labeled neighbors with a structured Ollama response. The worker validates model output and applies priority and urgency rules. When the chat model fails, the hybrid strategy uses available neighbor evidence and rules. Rules also raise the priority to P1 when three similar requester tickets form a cluster within 30 minutes.
+The default `HYBRID` strategy combines the votes of seven labeled neighbors with a structured Ollama response. The worker validates model output and applies priority and urgency rules. When the chat model fails, the hybrid strategy uses available neighbor evidence and rules. The fallback starts outages at P2, feature requests at P4, and other categories at P3. When three similar requester tickets form a cluster within 30 minutes, the incident rule raises priority to P1.
 
 At 80% confidence the worker routes the ticket automatically. Otherwise it sends suggestions to Needs review. Agents can accept or override them and confirm a label for future votes. Agents can claim tickets of their own team, while team leads can assign a team member. The detail page shows the evidence, field feedback, similar tickets, and past resolutions.
 

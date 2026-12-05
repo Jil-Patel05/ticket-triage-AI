@@ -77,12 +77,9 @@ class TriageConsumer {
         try {
             var request = json.readValue(message.getBody(), TriageRequested.class);
             String claim = message.getMessageProperties().getMessageId();
-            if (claim == null) {
-                claim = UUID.randomUUID().toString();
-                message.getMessageProperties().setMessageId(claim);
-            }
             if (request == null || request.ticketId() <= 0 || request.run() < 0) throw new IllegalArgumentException();
-            return new Job(request, UUID.fromString(claim));
+            // A message without an ID still needs the same claim after broker redelivery or dead lettering.
+            return new Job(request, claim == null ? UUID.nameUUIDFromBytes(message.getBody()) : UUID.fromString(claim));
         } catch (IOException | IllegalArgumentException invalid) {
             throw new AmqpRejectAndDontRequeueException("Invalid triage message");
         }

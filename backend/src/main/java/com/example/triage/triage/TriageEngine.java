@@ -26,8 +26,8 @@ public class TriageEngine {
 
     TriageEngine(JdbcClient jdbc, TriageLlmClient llm, EmbeddingService embeddings,
                  @Value("${triage.knn-k:7}") int k,
-                 @Value("${triage.urgency-rule-score:2}") int urgencyThreshold,
-                 @Value("${triage.urgency-keywords:down,outage,production,all users,data loss,breach,hacked,urgent,asap,blocked,deadline}") List<String> keywords) {
+                 @Value("${triage.urgency-rule-score}") int urgencyThreshold,
+                 @Value("${triage.urgency-keywords}") List<String> keywords) {
         if (k < 1 || k > 50 || urgencyThreshold < 1) throw new IllegalArgumentException("Invalid triage rule limits");
         this.jdbc = jdbc;
         this.llm = llm;
@@ -126,7 +126,7 @@ public class TriageEngine {
     private String defaultPriority(String category) {
         return switch (category) {
             case "OUTAGE_PERFORMANCE" -> "P2";
-            case "FEATURE_REQUEST", "GENERAL_QUESTION" -> "P4";
+            case "FEATURE_REQUEST" -> "P4";
             default -> "P3";
         };
     }

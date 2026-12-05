@@ -45,6 +45,8 @@ triage:
   strategy: ${TRIAGE_STRATEGY:HYBRID}
   knn-k: ${KNN_K:7}
   auto-route-threshold: ${AUTO_ROUTE_THRESHOLD:0.80}
+  urgency-rule-score: 2
+  urgency-keywords: down,outage,production,all users,data loss,breach,hacked,urgent,asap,blocked,deadline
   incident-window-min: ${INCIDENT_WINDOW_MIN:30}
   incident-min-tickets: ${INCIDENT_MIN_TICKETS:3}
 ---

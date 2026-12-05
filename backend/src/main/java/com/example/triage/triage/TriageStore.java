@@ -84,7 +84,8 @@ public class TriageStore {
 
     public void fail(TriageRequested request, UUID claim) {
         jdbc.sql("""
-                UPDATE tickets SET status='TRIAGE_FAILED', triage_error='The worker could not complete AI triage.',
+                UPDATE tickets SET status='TRIAGE_FAILED',
+                    triage_error='Triage did not finish. Run triage again or set the ticket fields yourself.',
                     updated_at=now(), triage_claim=NULL
                 WHERE id=:id AND triage_run=:run AND status='TRIAGING' AND triage_claim=:claim
                 """).param("id", request.ticketId()).param("run", request.run()).param("claim", claim).update();
