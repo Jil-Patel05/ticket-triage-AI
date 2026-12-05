@@ -82,7 +82,7 @@ Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A**
 
 ## Evaluation
 
-Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out pairs by cosine similarity. The retrieval comparison applies a top-five cutoff to both methods.
+Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out document pairs by cosine similarity. Semantic search and PostgreSQL full-text search both use the held-out titles as queries and compare recall in the top five results.
 
 ## Architecture
 

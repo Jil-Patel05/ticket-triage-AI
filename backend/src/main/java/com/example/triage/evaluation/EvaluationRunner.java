@@ -137,7 +137,10 @@ class EvaluationRunner {
                         decisions.put(strategy, triage.decide(evidence, strategy, false));
                     }
                 }
-                results.add(new Result(sample, vector, decisions, embedMs, evidence.llmMs(), elapsed(started)));
+                long totalMs = elapsed(started);
+                // The retrieval benchmark sends the same title to semantic search and PostgreSQL.
+                float[] queryVector = embeddings.embedQuery(sample.title());
+                results.add(new Result(sample, vector, queryVector, decisions, embedMs, evidence.llmMs(), totalMs));
                 jdbc.sql("UPDATE evaluation_runs SET processed = :processed WHERE id = :id")
                         .param("processed", results.size()).param("id", id).update();
             }
@@ -180,7 +183,7 @@ class EvaluationRunner {
     public record Run(long id, OffsetDateTime createdAt, String status, int processed, int total, String error,
                       JsonNode config, JsonNode report) {}
     record Config(String embeddingModel, String chatModel, int k, double autoRoute, double duplicate, boolean includeLlm) {}
-    record Result(Sample sample, float[] vector, Map<Strategy, Decision> decisions, long embedMs, long llmMs,
+    record Result(Sample sample, float[] vector, float[] queryVector, Map<Strategy, Decision> decisions, long embedMs, long llmMs,
                   long totalMs) {}
     @JsonIgnoreProperties(ignoreUnknown = true)
     @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)

@@ -26,16 +26,15 @@ final class EvaluationMetrics {
         long semanticHits = 0;
         long possibleHits = 0;
         for (int i = 0; i < results.size(); i++) {
+            var origin = results.get(i);
+            String group = origin.sample().duplicateGroup();
             var nearest = new ArrayList<Pair>();
             for (int j = 0; j < results.size(); j++) {
                 if (i == j) continue;
-                var a = results.get(i);
-                var b = results.get(j);
-                String group = a.sample().duplicateGroup();
-                var pair = new Pair(cosine(a.vector(), b.vector()),
-                        group != null && !group.isBlank() && group.equals(b.sample().duplicateGroup()));
-                nearest.add(pair);
-                if (i < j) pairs.add(pair);
+                var candidate = results.get(j);
+                boolean duplicate = group != null && !group.isBlank() && group.equals(candidate.sample().duplicateGroup());
+                nearest.add(new Pair(cosine(origin.queryVector(), candidate.vector()), duplicate));
+                if (i < j) pairs.add(new Pair(cosine(origin.vector(), candidate.vector()), duplicate));
             }
             possibleHits += nearest.stream().filter(Pair::duplicate).count();
             semanticHits += nearest.stream().sorted(Comparator.comparingDouble(Pair::score).reversed())

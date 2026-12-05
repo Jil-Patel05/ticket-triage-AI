@@ -121,6 +121,7 @@ function EvaluationReport({ report }: { report: Report }) {
         </table></div>
       </section>
       <section className="report-card"><h2>Duplicate retrieval</h2>
+        <p className="report-meta">Both methods search with the same held-out ticket titles.</p>
         <dl className="metrics"><div><dt>Semantic recall @5</dt><dd>{percent(report.semanticRecall)}</dd></div>
           <div><dt>PostgreSQL keyword recall @5</dt><dd>{percent(report.keywordRecall)}</dd></div></dl>
       </section>
