@@ -54,6 +54,11 @@ class TicketService {
         return views(List.of(createTicket(input))).getFirst();
     }
 
+    @Transactional
+    List<Long> submitBatch(List<TicketInput> inputs) {
+        return inputs.stream().map(this::createTicket).map(ticket -> ticket.id).toList();
+    }
+
     TicketView.Page list(TicketFilter filter, SignedInUser user) {
         var incidentIds = filter.incidentId() == null ? null : incidents.ticketIds(filter.incidentId());
         var page = tickets.findAll(filter.specification(user, incidentIds), filter.paging());

@@ -34,5 +34,10 @@ class UserDirectory {
         return jdbc.sql(SELECT + " WHERE u.id = :id").param("id", id).query(ACCOUNT).optional().map(Account::user);
     }
 
+    void setAvailability(long id, boolean available) {
+        jdbc.sql("UPDATE users SET is_available = :available WHERE id = :id")
+                .param("id", id).param("available", available).update();
+    }
+
     record Account(SignedInUser user, String passwordHash) {}
 }

@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Inbox, Plus, Search, TriangleAlert } from 'lucide-react'
 import { api, type Category, type Incident, type Member, type Session, type Status, type Team, type Ticket, type TicketPage } from '../api'
 import { CategoryBadge, PriorityBadge, StatusBadge, statusLabels, TicketTime, priorities } from '../components/TicketLabels'
+import { ignoreLetterShortcut } from '../shortcuts'
 
 const statuses = Object.keys(statusLabels) as Status[]
 const tabs = [
@@ -27,13 +28,26 @@ function Filter({ label, children, ...props }: {
 }
 
 function TicketRow({ ticket }: { ticket: Ticket }) {
+  const previous = useRef(ticket.status)
+  const row = useRef<HTMLTableRowElement>(null)
+  const [announcement, setAnnouncement] = useState('')
+  useEffect(() => {
+    if (['NEW', 'TRIAGING'].includes(previous.current) && !['NEW', 'TRIAGING'].includes(ticket.status)) {
+      setAnnouncement(ticket.status === 'TRIAGE_FAILED' ? 'Triage failed' : 'Triage finished')
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        row.current?.animate([{ backgroundColor: 'var(--teal-soft)' }, { backgroundColor: 'transparent' }], 450)
+      }
+    }
+    previous.current = ticket.status
+  }, [ticket.status])
   return (
-    <tr data-priority={ticket.priority ?? undefined}>
+    <tr ref={row} data-priority={ticket.priority ?? undefined}>
       <td className="ticket-cell">
         <Link className="ticket-link" to={`/tickets/${ticket.id}`}>
           <span className="ticket-id">#{ticket.id}</span><span>{ticket.title}</span>
         </Link>
         <span className="ticket-preview">{ticket.status === 'TRIAGING' ? 'Triaging…' : ticket.aiSummary ?? ticket.description}</span>
+        <span className="sr-only" aria-live="polite">{announcement && `Ticket #${ticket.id}. ${announcement}.`}</span>
       </td>
       <td><StatusBadge status={ticket.status} />{ticket.confidence !== null && ticket.confidence !== undefined && <span className="ticket-confidence">{Math.round(ticket.confidence * 100)}% confidence</span>}</td>
       <td><CategoryBadge category={ticket.category} /></td>
@@ -57,6 +71,35 @@ export function QueuePage({ session }: { session: Session }) {
   const teamId = filters.get('teamId')
   const queryText = params.get('q') ?? ''
   const [search, setSearch] = useState(queryText)
+  const table = useRef<HTMLTableElement>(null)
+  const client = useQueryClient()
+  const [notice, setNotice] = useState<{ id: number; text: string; undo: boolean } | null>(null)
+  const queueKey = ['tickets', queryString]
+  const ticketAction = useMutation({
+    mutationFn: ({ id, path }: { id: number; path: 'accept' | 'claim' | 'accept/undo' }) =>
+      api<void>(`/tickets/${id}/${path}`, { token: session.token, method: 'POST' }),
+    onMutate: async ({ id, path }) => {
+      if (path !== 'accept' || tab !== 'review') return
+      await client.cancelQueries({ queryKey: queueKey, exact: true })
+      const previous = client.getQueryData<TicketPage>(queueKey)
+      if (previous) client.setQueryData<TicketPage>(queueKey, {
+        ...previous, items: previous.items.filter(ticket => ticket.id !== id), totalElements: previous.totalElements - 1,
+      })
+      return { previous, queueKey }
+    },
+    onError: (_, __, snapshot) => {
+      if (snapshot?.previous) client.setQueryData(snapshot.queueKey, snapshot.previous)
+    },
+    onSuccess: (_, { id, path }) => setNotice({
+      id, undo: path === 'accept',
+      text: path === 'accept' ? 'Suggestions accepted' : path === 'claim' ? 'Assigned to you' : 'Acceptance undone',
+    }),
+    onSettled: (_, __, { id }) => {
+      void client.invalidateQueries({ queryKey: ['tickets'] })
+      void client.invalidateQueries({ queryKey: ['ticket', String(id)] })
+      void client.invalidateQueries({ queryKey: ['members'] })
+    },
+  })
 
   useEffect(() => { setSearch(queryText) }, [queryText])
 
@@ -73,7 +116,7 @@ export function QueuePage({ session }: { session: Session }) {
   }
 
   const queue = useQuery({
-    queryKey: ['tickets', queryString],
+    queryKey: queueKey,
     queryFn: ({ signal }) => api<TicketPage>(`/tickets?${queryString}`, { token: session.token, signal }),
     refetchInterval: ({ state }) => state.data?.items.some(ticket => ['NEW','TRIAGING'].includes(ticket.status)) ? 2000 : 10000,
   })
@@ -94,12 +137,53 @@ export function QueuePage({ session }: { session: Session }) {
   })
   const referencesFailed = categories.isError || teams.isError || members.isError
   const result = queue.data
+  const { mutate, isPending } = ticketAction
+  useEffect(() => {
+    if (!notice?.undo) return
+    const timer = window.setTimeout(() => setNotice(current => current && { ...current, undo: false }), 5000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (ignoreLetterShortcut(event)) return
+      const links = Array.from(table.current?.querySelectorAll<HTMLAnchorElement>('a.ticket-link') ?? [])
+      const selected = links.findIndex(link => link === document.activeElement)
+      const key = event.key.toLowerCase()
+      if ((key === 'j' || key === 'k') && links.length > 0) {
+        event.preventDefault()
+        const next = selected < 0 ? (key === 'j' ? 0 : links.length - 1) :
+          Math.max(0, Math.min(links.length - 1, selected + (key === 'j' ? 1 : -1)))
+        links[next]?.focus()
+      }
+      const ticket = result?.items[selected]
+      if (!ticket || isPending || event.repeat) return
+      const sameTeam = ticket.team?.id === session.user.teamId
+      if (key === 'a' && !ticket.isLabeled && ['NEEDS_REVIEW', 'ROUTED'].includes(ticket.status) &&
+        (!ticket.team || sameTeam || session.user.role === 'ADMIN')) {
+        event.preventDefault()
+        mutate({ id: ticket.id, path: 'accept' })
+        const nextLink = links[selected + 1] ?? links[selected - 1]
+        nextLink?.focus()
+      } else if (key === 'm' && ticket.status === 'ROUTED' && sameTeam) {
+        event.preventDefault()
+        mutate({ id: ticket.id, path: 'claim' })
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [result, session.user, isPending, mutate])
   return (
     <>
       <div className="page-heading">
         <h1>Tickets</h1>
         <Link className="button primary" to="/tickets/new"><Plus size={18} aria-hidden="true" />New ticket</Link>
       </div>
+      {notice && <div className="workflow-notice button-row">
+        <span role="status">{notice.text}</span>
+        {notice.undo && <button className="button" type="button" disabled={isPending}
+          onClick={() => mutate({ id: notice.id, path: 'accept/undo' })}>Undo</button>}
+      </div>}
+      {ticketAction.error && <p className="workflow-notice error-text" role="alert">{ticketAction.error.message}</p>}
       {(incident || params.has('incidentId')) && <div className="incident-banner">
         <TriangleAlert size={20} aria-hidden="true" />
         <span>{incident ? `Possible incident: ${incident.ticketIds.length} similar tickets in ${incident.windowMinutes} minutes` : 'Incident filter'}</span>
@@ -148,7 +232,7 @@ export function QueuePage({ session }: { session: Session }) {
           <div className="queue-empty" role="alert"><p>{queue.error.message}</p><button className="button" type="button" onClick={() => queue.refetch()}>Try again</button></div>
         ) : result && result.items.length ? (
           <div className="table-scroll">
-            <table className="queue-table" aria-label="Tickets">
+            <table ref={table} className="queue-table" aria-label="Tickets">
               <thead><tr>{['Ticket', 'Status', 'Category', 'Priority', 'Team', 'Assignee', 'Created'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{result.items.map((ticket) => <TicketRow key={ticket.id} ticket={ticket} />)}</tbody>
             </table>

@@ -5,13 +5,32 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { api, type Session, type TicketDetail } from '../api'
 import { similarityLabel, StatusBadge, TicketTime } from '../components/TicketLabels'
 import { TriagePanel, type TicketAction } from '../components/TriagePanel'
+import { ignoreLetterShortcut } from '../shortcuts'
 
 export function TicketDetailPage({ session }: { session: Session }) {
   const { id } = useParams()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [notes, setNotes] = useState('')
+  const [undoUntil, setUndoUntil] = useState(0)
+  const panel = useRef<HTMLElement>(null)
   const notesField = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { setNotes(''); setConfirmDelete(false) }, [id])
+  useEffect(() => { setNotes(''); setConfirmDelete(false); setUndoUntil(0) }, [id])
+  useEffect(() => {
+    if (!undoUntil) return
+    const timer = window.setTimeout(() => setUndoUntil(0), Math.max(0, undoUntil - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [undoUntil])
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (ignoreLetterShortcut(event) || event.repeat) return
+      const key = event.key.toLowerCase()
+      if (key !== 'a' && key !== 'm') return
+      const button = panel.current?.querySelector<HTMLButtonElement>(`[data-ticket-shortcut="${key}"]:enabled`)
+      if (button) { event.preventDefault(); button.click() }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
   const navigate = useNavigate()
   const client = useQueryClient()
   const detail = useQuery({
@@ -32,7 +51,8 @@ export function TicketDetailPage({ session }: { session: Session }) {
       await api<void>(`/tickets/${id}/${path}`, { token: session.token, method: 'POST', body })
       return success
     },
-    onSuccess: async () => {
+    onSuccess: async (_, { path }) => {
+      setUndoUntil(path === 'accept' ? Date.now() + 5000 : 0)
       await Promise.all([
         client.invalidateQueries({ queryKey: ['ticket', id] }),
         client.invalidateQueries({ queryKey: ['tickets'] }),
@@ -78,7 +98,10 @@ export function TicketDetailPage({ session }: { session: Session }) {
                 {remove.error && <p className="error-text">{remove.error.message}</p>}
               </div>
             )}
-            {update.data && <p className="workflow-notice" role="status">{update.data}</p>}
+            {update.data && <div className="workflow-notice button-row">
+              <span role="status">{update.data}</span>
+              {undoUntil > 0 && <button className="button" type="button" onClick={() => action('accept/undo','Acceptance undone')}>Undo</button>}
+            </div>}
             {update.error && <p className="workflow-notice error-text" role="alert">{update.error.message}</p>}
             <div className="detail-grid">
               <div className="detail-main">
@@ -133,7 +156,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
                   </li>)}</ul>
                 </section>}
               </div>
-              <aside className="detail-side">
+              <aside className="detail-side" ref={panel}>
                 <TriagePanel key={`${ticket.id}-${ticket.updatedAt}`} ticket={ticket} prediction={result.prediction}
                   session={session} action={action} busy={update.isPending} />
                 {result.suggestedResolutions.length > 0 && (

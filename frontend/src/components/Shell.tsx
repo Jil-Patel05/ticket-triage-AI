@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  BarChart3, FlaskConical, Headset, Inbox, Moon, PanelLeftClose,
+  BarChart3, FlaskConical, Headset, Inbox, Keyboard, Moon, PanelLeftClose, Play,
   PanelLeftOpen, Search, Sun, Users, LogOut,
 } from 'lucide-react'
-import type { Session } from '../api'
+import { api, type Session, type User } from '../api'
 import { IndexingProgress } from './IndexingProgress'
 import { SearchPalette } from './SearchPalette'
-
-const upcomingSections = [
-  { label: 'Team', icon: Users },
-]
+import { ignoreLetterShortcut } from '../shortcuts'
 
 const adminSections = [
   { label: 'Analytics', icon: BarChart3, path: '/analytics' },
   { label: 'Evaluation', icon: FlaskConical, path: '/admin/evaluation' },
+  { label: 'Demo', icon: Play, path: '/admin/demo' },
 ]
 
 const themePreference = window.matchMedia('(prefers-color-scheme: dark)')
@@ -63,19 +62,33 @@ export function Brand() {
   )
 }
 
-export function Shell({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
+export function Shell({ session, onSignOut, onSessionChange }: {
+  session: Session; onSignOut: () => void; onSessionChange: (session: Session) => void
+}) {
   const { user, token } = session
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 47.999rem)').matches)
   const dialog = useRef<HTMLDialogElement>(null)
+  const help = useRef<HTMLDialogElement>(null)
+  const client = useQueryClient()
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const initials = user.fullName.split(' ').slice(0, 2).map((name) => name[0]).join('')
+  const availability = useMutation({
+    mutationFn: () => api<User>('/me/availability', { token, method: 'PATCH', body: { isAvailable: !user.available } }),
+    onSuccess: (updated) => {
+      onSessionChange({ token, user: updated })
+      void client.invalidateQueries({ queryKey: ['members'] })
+    },
+  })
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      const editing = event.target instanceof HTMLElement &&
-        event.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
       const commandKey = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
-      const searchKey = event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !editing && !dialog.current?.open
+      const searchKey = event.key === '/' && !ignoreLetterShortcut(event)
+      if (event.key === '?' && !ignoreLetterShortcut(event)) {
+        event.preventDefault()
+        help.current?.showModal()
+      }
+      if (help.current?.open) return
       if (commandKey || searchKey) {
         event.preventDefault()
         if (dialog.current?.open) dialog.current.close()
@@ -105,14 +118,11 @@ export function Shell({ session, onSignOut }: { session: Session; onSignOut: () 
                 <span className="sidebar-label">Search</span>
               </NavLink>
             </li>
-            {upcomingSections.filter(({ label }) => (label === 'Team' && user.role !== 'AGENT') || user.role === 'ADMIN').map(({ label, icon: Icon }) => (
-              <li key={label}>
-                <span className="nav-item" role="link" aria-label={label} aria-disabled="true" title={label}>
-                  <Icon size={18} aria-hidden="true" />
-                  <span className="sidebar-label">{label}</span>
-                </span>
-              </li>
-            ))}
+            {user.role !== 'AGENT' && <li>
+              <NavLink className="nav-item" aria-label="Team" to="/team" title="Team">
+                <Users size={18} aria-hidden="true" /><span className="sidebar-label">Team</span>
+              </NavLink>
+            </li>}
             {user.role === 'ADMIN' && adminSections.map(({ label, icon: Icon, path }) => (
               <li key={path}>
                 <NavLink className="nav-item" aria-label={label} to={path} title={label}>
@@ -143,12 +153,19 @@ export function Shell({ session, onSignOut }: { session: Session; onSignOut: () 
             <Search size={16} aria-hidden="true" /><span>Search tickets or find a command</span><kbd>Ctrl K</kbd>
           </button>
           <div className="top-actions">
+            <button className="icon-button" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => help.current?.showModal()}>
+              <Keyboard size={18} aria-hidden="true" />
+            </button>
             <ThemeToggle />
             <details className="user-menu">
               <summary aria-label="Account menu"><span className="avatar">{initials}</span></summary>
               <div className="account-popover">
                 <strong>{user.fullName}</strong>
                 <p>{user.teamName ?? 'Administrator'}</p>
+                <button className="button" type="button" aria-pressed={user.available} disabled={availability.isPending}
+                  onClick={() => availability.mutate()}>Available</button>
+                {availability.isError && <p role="alert">{availability.error.message}</p>}
+                <p role="status">{user.available ? 'Available for assignment' : 'Away'}</p>
                 <button className="button" type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />Sign out</button>
               </div>
             </details>
@@ -159,7 +176,19 @@ export function Shell({ session, onSignOut }: { session: Session; onSignOut: () 
           <Outlet />
         </main>
       </div>
-      <SearchPalette dialog={dialog} token={token} />
+      <SearchPalette dialog={dialog} token={token} role={user.role} />
+      <dialog className="palette shortcut-dialog" ref={help} aria-labelledby="shortcut-title">
+        <h2 id="shortcut-title">Keyboard shortcuts</h2>
+        <dl className="shortcut-list">
+          <div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search and commands</dd></div>
+          <div><dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next / previous ticket</dd></div>
+          <div><dt><kbd>Enter</kbd></dt><dd>Open the focused ticket</dd></div>
+          <div><dt><kbd>A</kbd></dt><dd>Accept suggestions</dd></div>
+          <div><dt><kbd>M</kbd></dt><dd>Assign to me</dd></div>
+          <div><dt><kbd>?</kbd></dt><dd>Show shortcuts</dd></div>
+        </dl>
+        <form method="dialog"><button className="button">Close</button></form>
+      </dialog>
     </div>
   )
 }

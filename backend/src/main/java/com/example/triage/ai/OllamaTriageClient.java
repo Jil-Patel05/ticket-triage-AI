@@ -41,7 +41,7 @@ class OllamaTriageClient implements TriageLlmClient {
         this.json = json;
         this.prompt = new ClassPathResource("prompts/triage-system.txt").getContentAsString(StandardCharsets.UTF_8);
         this.model = model;
-        this.options = OllamaChatOptions.builder().format(SCHEMA).numCtx(2048).numPredict(160)
+        this.options = OllamaChatOptions.builder().format(SCHEMA).numCtx(2048).numPredict(160).useMMap(true)
                 .keepAlive("20m").temperature(0.0).build();
     }
 

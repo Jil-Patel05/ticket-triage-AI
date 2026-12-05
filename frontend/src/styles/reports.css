@@ -25,4 +25,13 @@
 .report-card th, .report-card td { text-align: left; border-block-end: 1px solid var(--line); padding: .5rem; }
 .report-card th { font-weight: 650; }
 .matrix-match { background: var(--teal-soft); font-weight: 700; }
+.demo-form { align-items: end; }
+.demo-form input { max-width: 7rem; }
+.related-tickets .demo-ticket { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.demo-ticket .match-link { margin-inline-end: auto; }
+.shortcut-dialog { padding: 1rem; }
+.shortcut-dialog h2 { margin: 0; }
+.shortcut-list { display: grid; gap: .65rem; }
+.shortcut-list div { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; align-items: baseline; gap: .8rem; }
+.shortcut-list dd { margin: 0; }
 @media (max-width: 62rem) { .report-grid { grid-template-columns: minmax(0, 1fr); } }

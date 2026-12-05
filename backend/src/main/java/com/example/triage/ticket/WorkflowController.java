@@ -35,6 +35,9 @@ class WorkflowController {
         workflow.accept(id, user, input != null && input.assignToMe());
     }
 
+    @PostMapping("/accept/undo")
+    void undoAccept(@PathVariable long id, @AuthenticationPrincipal SignedInUser user) { workflow.undoAccept(id, user); }
+
     @PostMapping("/override")
     void override(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Changes input) {
         workflow.override(id, user, input.categoryId(), input.priority().name(), input.isUrgent(), input.teamId());

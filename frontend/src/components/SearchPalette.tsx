@@ -1,9 +1,9 @@
 import { Command } from 'cmdk'
 import { useQuery } from '@tanstack/react-query'
-import { Headset, Inbox, Plus, Search } from 'lucide-react'
+import { BarChart3, Headset, Inbox, Plus, Search } from 'lucide-react'
 import { useEffect, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { searchTickets } from '../api'
+import { searchTickets, type Role } from '../api'
 import { similarityLabel } from './TicketLabels'
 
 const commands = [
@@ -12,7 +12,7 @@ const commands = [
   { name: 'Open requester form', path: '/submit', icon: Headset },
 ]
 
-export function SearchPalette({ dialog, token }: { dialog: RefObject<HTMLDialogElement | null>; token: string }) {
+export function SearchPalette({ dialog, token, role }: { dialog: RefObject<HTMLDialogElement | null>; token: string; role: Role }) {
   const navigate = useNavigate()
   const [input, setInput] = useState('')
   const [debounced, setDebounced] = useState('')
@@ -35,6 +35,7 @@ export function SearchPalette({ dialog, token }: { dialog: RefObject<HTMLDialogE
 
   const resultsPath = `/search?${new URLSearchParams({ q: query, ...(matches.isError ? { mode: 'keyword' } : {}) })}`
   const showResults = searching && debounced === query && matches.data !== undefined
+  const available = role === 'ADMIN' ? [...commands, { name: 'Go to Analytics', path: '/analytics', icon: BarChart3 }] : commands
   return (
     <dialog className="palette" ref={dialog} aria-labelledby="palette-title" onClose={() => { setInput(''); setDebounced('') }} onClick={(event) => {
       if (event.target === event.currentTarget) event.currentTarget.close()
@@ -45,7 +46,7 @@ export function SearchPalette({ dialog, token }: { dialog: RefObject<HTMLDialogE
           <Command.Input value={input} onValueChange={setInput} maxLength={200} placeholder="Search tickets or find a command…" /><kbd>Esc</kbd>
         </div>
         <Command.List>
-          {commands.filter((command) => command.name.toLowerCase().includes(query.toLowerCase())).map(({ name, path, icon: Icon }) => (
+          {available.filter((command) => command.name.toLowerCase().includes(query.toLowerCase())).map(({ name, path, icon: Icon }) => (
             <Command.Item key={path} value={name} onSelect={() => open(path)}><Icon size={18} aria-hidden="true" />{name}</Command.Item>
           ))}
           {!searching && <Command.Item value="Search page" onSelect={() => open('/search')}><Search size={18} aria-hidden="true" />Open search</Command.Item>}

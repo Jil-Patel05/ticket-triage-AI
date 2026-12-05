@@ -91,7 +91,8 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
         </label>}
         {members.isError && <p role="alert">{members.error.message} <button className="text-link" type="button" onClick={() => members.refetch()}>Try again</button></p>}
         {(canClaim || canRelease) && <div className="button-row workflow-actions">
-          {canClaim && <button className="button" type="button" disabled={busy} onClick={() => action('claim','Assigned to you')}>Assign to me</button>}
+          {canClaim && session.user.teamId === ticket.team?.id && <button className="button" type="button"
+            data-ticket-shortcut="m" disabled={busy} onClick={() => action('claim','Assigned to you')}>Assign to me</button>}
           {canRelease && <button className="button" type="button" disabled={busy} onClick={() => action('release',`Released to ${ticket.team?.name ?? 'team'}`)}>Release to team</button>}
         </div>}
       </section>
@@ -99,7 +100,7 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
         <h2 id="ticket-ai"><Sparkles size={18} aria-hidden="true" />AI suggestions</h2>
         {['NEW', 'TRIAGING'].includes(ticket.status) && <p role="status">Triaging ticket…</p>}
         {ticket.status === 'TRIAGE_FAILED' && <div role="alert">
-          <p>{ticket.triageError ?? 'Triage did not finish.'}</p>
+          <p>{ticket.triageError ?? 'Triage did not finish. Run triage again, or set the fields yourself.'}</p>
           {changeable && <button className="button" type="button" disabled={busy} onClick={() => action('triage','Triage queued')}>Run triage again</button>}
         </div>}
         {!prediction && !['NEW','TRIAGING','TRIAGE_FAILED'].includes(ticket.status) && <p className="text-ink-muted">No AI suggestions have been recorded.</p>}
@@ -130,8 +131,8 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
           </select></label>
           <label className="checkbox-field"><input type="checkbox" checked={urgent} onChange={event => setUrgent(event.target.checked)} />Urgent</label>
           {canAccept ? <div className="button-row">
-            <button className="button primary" type="button" disabled={busy} onClick={() => action('accept','Suggestions accepted')}>Accept suggestions</button>
-            {(admin || teamId === user.teamId) && <button className="button" type="button" disabled={busy}
+            <button className="button primary" type="button" data-ticket-shortcut="a" disabled={busy} onClick={() => action('accept','Suggestions accepted')}>Accept suggestions</button>
+            {teamId === user.teamId && (!ticket.assignee || ticket.assignee.id === user.id) && <button className="button" type="button" disabled={busy}
               onClick={() => action('accept','Suggestions accepted and assigned to you',{assignToMe:true})}>Accept and assign to me</button>}
           </div> : <button className="button primary" type="button" disabled={busy || !categoryId || (!dirty && ticket.isLabeled)}
             onClick={submitChanges}>Confirm changes</button>}

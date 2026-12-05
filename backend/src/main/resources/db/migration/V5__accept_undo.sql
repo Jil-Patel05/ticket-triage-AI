@@ -1,0 +1,7 @@
+CREATE TABLE ticket_accept_undo (
+  ticket_id BIGINT PRIMARY KEY REFERENCES tickets(id) ON DELETE CASCADE,
+  agent_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  accepted_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  previous JSONB NOT NULL
+);

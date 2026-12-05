@@ -12,7 +12,7 @@ docker compose up --build
 
 Allow at least 8 GB of memory for Docker. On the first run, Docker downloads the service images and Ollama downloads the models. Named volumes retain the models, database and RabbitMQ data. The `ollama-init` container exits with code 0 after both model pulls finish. Compose uses local development defaults. Copy `.env.example` to `.env` if you want to override them.
 
-If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port.
+If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port. Set `CHAT_MODEL=llama3.2:1b` for a smaller CPU-only model.
 
 | Open                                                | What to check                                                                                                     |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -69,6 +69,20 @@ The default `HYBRID` strategy combines the votes of seven labeled neighbors with
 At 80% confidence the worker routes the ticket automatically. Otherwise it sends suggestions to Needs review. Agents can accept or override them and confirm a label for future votes. Agents can claim tickets of their own team, while team leads can assign a team member. The detail page shows the evidence, field feedback, similar tickets, and past resolutions.
 
 The worker records each prediction and acknowledges the message after saving the outcome. A claim ID lets a RabbitMQ redelivery resume its own work. Three failed attempts send a job to the triage dead-letter queue. Failed tickets can be retried from the detail page, and the API periodically checks for stalled tickets.
+
+## Demo walkthrough
+
+1. Open the requester form and submit a password-reset or sign-in problem. The form returns a ticket number.
+2. Sign in as the Identity agent and open the ticket. Watch its status, then use the evidence strip to open a similar labeled ticket. Switch between semantic and keyword search for the same query.
+3. Sign in as the admin, open **Demo**, and send four sample tickets. The first four describe the same dashboard outage. Watch the queue for the incident banner and P1 escalation.
+4. Sign in as `lead.sre@acmecloud.test`, open **Team**, and assign a routed incident ticket. The assigned agent can release it back to the team. Use the account menu to change availability.
+5. As admin, change a predicted category and team. Open **Analytics** to see the feedback reflected in category confusions and team moves. Open **Evaluation** to compare strategies, thresholds, retrieval recall and latency.
+
+Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A** to accept suggestions, **M** to claim an eligible ticket, and **?** for keyboard help. Accepting suggestions offers an undo for five seconds.
+
+## Evaluation
+
+Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out pairs by cosine similarity. The retrieval comparison applies a top-five cutoff to both methods.
 
 ## Architecture
 

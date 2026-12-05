@@ -3,6 +3,7 @@ package com.example.triage.ticket;
 import com.example.triage.auth.SignedInUser;
 import com.example.triage.messaging.TriageRequested;
 import java.sql.Types;
+import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
@@ -42,8 +43,39 @@ class TicketWorkflow {
     void accept(long id, SignedInUser user, boolean assignToMe) {
         var state = lock(id);
         var prediction = predictions.latest(id).orElseThrow(() -> conflict("There are no suggestions to accept."));
+        jdbc.sql("""
+                INSERT INTO ticket_accept_undo (ticket_id, agent_id, accepted_at, expires_at, previous)
+                SELECT :id, :agent, now(), now() + interval '10 seconds', to_jsonb(state)
+                FROM (SELECT status, category_id, priority, is_urgent, team_id, assignee_id,
+                             routing_source, is_labeled, triage_error FROM tickets WHERE id = :id) state
+                ON CONFLICT (ticket_id) DO UPDATE SET agent_id = EXCLUDED.agent_id, accepted_at = EXCLUDED.accepted_at,
+                    expires_at = EXCLUDED.expires_at, previous = EXCLUDED.previous
+                """).param("id", id).param("agent", user.id()).update();
         confirm(id, user, state, prediction, prediction.categoryId(), prediction.priority(),
                 prediction.isUrgent(), prediction.teamId(), assignToMe);
+    }
+
+    void undoAccept(long id, SignedInUser user) {
+        lock(id);
+        // An undo belongs to the original agent and only applies if no one has changed the ticket since accepting.
+        var acceptedAt = jdbc.sql("""
+                WITH saved AS (
+                    DELETE FROM ticket_accept_undo u USING tickets t
+                    WHERE u.ticket_id = :id AND u.agent_id = :agent AND u.expires_at >= statement_timestamp()
+                      AND t.id = u.ticket_id AND t.updated_at = u.accepted_at
+                    RETURNING u.accepted_at, u.previous
+                )
+                UPDATE tickets t SET status=p.status, category_id=p.category_id, priority=p.priority,
+                    is_urgent=p.is_urgent, team_id=p.team_id, assignee_id=p.assignee_id,
+                    routing_source=p.routing_source, is_labeled=p.is_labeled, triage_error=p.triage_error, updated_at=now()
+                FROM saved CROSS JOIN LATERAL jsonb_populate_record(NULL::tickets, saved.previous) p
+                WHERE t.id=:id RETURNING saved.accepted_at
+                """).param("id", id).param("agent", user.id()).query(OffsetDateTime.class).optional()
+                .orElseThrow(() -> conflict("This acceptance can no longer be undone."));
+        jdbc.sql("""
+                DELETE FROM feedback WHERE ticket_id = :id AND agent_id = :agent
+                  AND created_at = :accepted AND field <> 'DUPLICATE'
+                """).param("id", id).param("agent", user.id()).param("accepted", acceptedAt).update();
     }
 
     void override(long id, SignedInUser user, short categoryId, String priority, boolean urgent, Short teamId) {
@@ -62,7 +94,7 @@ class TicketWorkflow {
             throw missing("Team could not be found.");
         }
         if (assignToMe) {
-            requireTeam(user, teamId);
+            if (!Objects.equals(user.teamId(), teamId)) throw forbidden();
             requireState(state.assigneeId() == null || Objects.equals(state.assigneeId(), user.id()),
                     "This ticket already has an assignee.");
         }
@@ -87,7 +119,7 @@ class TicketWorkflow {
     void claim(long id, SignedInUser user) {
         var state = lock(id);
         requireState("ROUTED".equals(state.status()) && state.teamId() != null, "Confirm a team before claiming this ticket.");
-        requireTeam(user, state.teamId());
+        if (!Objects.equals(user.teamId(), state.teamId())) throw forbidden();
         setAssignee(id, user.id());
     }
 
