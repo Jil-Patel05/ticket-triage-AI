@@ -1,0 +1,212 @@
+package com.example.triage.ticket;
+
+import com.example.triage.auth.SignedInUser;
+import com.example.triage.messaging.TriageRequested;
+import java.sql.Types;
+import java.util.Objects;
+import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@Profile("api")
+@Transactional
+class TicketWorkflow {
+    private static final Set<String> CONFIRMABLE = Set.of("NEEDS_REVIEW", "ROUTED", "IN_PROGRESS", "TRIAGE_FAILED");
+    private final JdbcClient jdbc;
+    private final Predictions predictions;
+    private final ApplicationEventPublisher events;
+
+    TicketWorkflow(JdbcClient jdbc, Predictions predictions, ApplicationEventPublisher events) {
+        this.jdbc = jdbc;
+        this.predictions = predictions;
+        this.events = events;
+    }
+
+    void retry(long id, SignedInUser user) {
+        var state = lock(id);
+        requireTeam(user, state.teamId());
+        requireState("TRIAGE_FAILED".equals(state.status()), "Only failed triage can be run again.");
+        int run = jdbc.sql("""
+                UPDATE tickets SET status='NEW',triage_run=triage_run+1,triage_claim=NULL,
+                    triage_error=NULL,updated_at=now() WHERE id=:id RETURNING triage_run
+                """).param("id", id).query(Integer.class).single();
+        events.publishEvent(new TriageRequested(id, run));
+    }
+
+    void accept(long id, SignedInUser user, boolean assignToMe) {
+        var state = lock(id);
+        var prediction = predictions.latest(id).orElseThrow(() -> conflict("There are no suggestions to accept."));
+        confirm(id, user, state, prediction, prediction.categoryId(), prediction.priority(),
+                prediction.isUrgent(), prediction.teamId(), assignToMe);
+    }
+
+    void override(long id, SignedInUser user, short categoryId, String priority, boolean urgent, Short teamId) {
+        var state = lock(id);
+        short mapped = jdbc.sql("SELECT default_team_id FROM categories WHERE id=:id").param("id", categoryId)
+                .query(Short.class).optional().orElseThrow(() -> missing("Category could not be found."));
+        confirm(id, user, state, predictions.latest(id).orElse(null), categoryId, priority, urgent,
+                teamId == null ? mapped : teamId, false);
+    }
+
+    private void confirm(long id, SignedInUser user, State state, Predictions.Prediction ai, short categoryId,
+                         String priority, boolean urgent, short teamId, boolean assignToMe) {
+        requireState(CONFIRMABLE.contains(state.status()), "This ticket is not ready to confirm.");
+        requireTeam(user, state.teamId());
+        if (jdbc.sql("SELECT id FROM teams WHERE id=:id").param("id", teamId).query(Short.class).optional().isEmpty()) {
+            throw missing("Team could not be found.");
+        }
+        if (assignToMe) {
+            requireTeam(user, teamId);
+            requireState(state.assigneeId() == null || Objects.equals(state.assigneeId(), user.id()),
+                    "This ticket already has an assignee.");
+        }
+        Long assignee = assignToMe ? Long.valueOf(user.id()) :
+                Objects.equals(state.teamId(), teamId) ? state.assigneeId() : null;
+        jdbc.sql("""
+                UPDATE tickets SET status=:status,category_id=:category,priority=:priority,is_urgent=:urgent,
+                  team_id=:team,assignee_id=:assignee,is_labeled=true,routing_source='HUMAN',
+                  updated_at=now(),triage_error=NULL
+                WHERE id=:id
+                """).param("id", id).param("status", assignee == null ? "ROUTED" : "IN_PROGRESS")
+                .param("category", categoryId).param("priority", priority).param("urgent", urgent)
+                .param("team", teamId).param("assignee", assignee, Types.BIGINT).update();
+        if (ai != null) {
+            feedback(id, ai.id(), "CATEGORY", String.valueOf(ai.categoryId()), String.valueOf(categoryId), user.id());
+            feedback(id, ai.id(), "PRIORITY", ai.priority(), priority, user.id());
+            feedback(id, ai.id(), "URGENCY", String.valueOf(ai.isUrgent()), String.valueOf(urgent), user.id());
+            feedback(id, ai.id(), "TEAM", String.valueOf(ai.teamId()), String.valueOf(teamId), user.id());
+        }
+    }
+
+    void claim(long id, SignedInUser user) {
+        var state = lock(id);
+        requireState("ROUTED".equals(state.status()) && state.teamId() != null, "Confirm a team before claiming this ticket.");
+        requireTeam(user, state.teamId());
+        setAssignee(id, user.id());
+    }
+
+    void assign(long id, SignedInUser user, long assigneeId) {
+        var state = lock(id);
+        requireState(Set.of("ROUTED", "IN_PROGRESS").contains(state.status()) && state.teamId() != null,
+                "Confirm a team before assigning this ticket.");
+        requireTeamLead(user, state.teamId());
+        Short targetTeam = jdbc.sql("SELECT team_id FROM users WHERE id=:id AND team_id IS NOT NULL")
+                .param("id", assigneeId).query(Short.class).optional().orElseThrow(() -> missing("Team member was not found."));
+        if (!Objects.equals(state.teamId(), targetTeam)) throw conflict("Select a member of the assigned team.");
+        setAssignee(id, assigneeId);
+    }
+
+    private void setAssignee(long id, Long assignee) {
+        jdbc.sql("UPDATE tickets SET assignee_id=:assignee,status=:status,updated_at=now() WHERE id=:id")
+                .param("id", id).param("assignee", assignee, Types.BIGINT)
+                .param("status", assignee == null ? "ROUTED" : "IN_PROGRESS").update();
+    }
+
+    void release(long id, SignedInUser user) {
+        var state = lock(id);
+        requireState("IN_PROGRESS".equals(state.status()), "This ticket is not assigned.");
+        requireAssigneeOrLead(user, state);
+        setAssignee(id, null);
+    }
+
+    void resolve(long id, SignedInUser user, String notes) {
+        var state = lock(id);
+        requireState(Set.of("ROUTED", "IN_PROGRESS").contains(state.status()), "Confirm the ticket before resolving it.");
+        if (state.assigneeId() == null) requireTeam(user, state.teamId());
+        else requireAssigneeOrLead(user, state);
+        jdbc.sql("""
+                UPDATE tickets SET status='RESOLVED',resolution_notes=:notes,resolved_at=now(),
+                    updated_at=now(),is_labeled=true WHERE id=:id
+                """).param("id", id).param("notes", notes.strip()).update();
+    }
+
+    void duplicate(long id, SignedInUser user, long otherId) {
+        if (id == otherId) throw conflict("A ticket cannot duplicate itself.");
+        var state = lock(id);
+        requireOpen(state);
+        requireTeam(user, state.teamId());
+        String target = jdbc.sql("SELECT status FROM tickets WHERE id=:id").param("id", otherId).query(String.class)
+                .optional().orElseThrow(() -> missing("The related ticket could not be found."));
+        requireState(!"DUPLICATE".equals(target), "Choose the original ticket.");
+        boolean suggested = Boolean.TRUE.equals(jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM ticket_similarities
+                WHERE ticket_id=:id AND similar_ticket_id=:other AND kind='DUPLICATE' AND NOT dismissed)
+                """).param("id", id).param("other", otherId).query(Boolean.class).single());
+        jdbc.sql("""
+                UPDATE tickets SET status='DUPLICATE',duplicate_of_id=:other,triage_claim=NULL,updated_at=now() WHERE id=:id
+                """).param("id", id).param("other", otherId).update();
+        String confirmed = String.valueOf(otherId);
+        feedback(id, predictionId(id), "DUPLICATE", suggested ? confirmed : null, confirmed, user.id());
+    }
+
+    void dismiss(long id, SignedInUser user, long otherId) {
+        var state = lock(id);
+        requireOpen(state);
+        requireTeam(user, state.teamId());
+        int updated = jdbc.sql("""
+                UPDATE ticket_similarities SET dismissed=true
+                WHERE ticket_id=:id AND similar_ticket_id=:other AND kind='DUPLICATE' AND NOT dismissed
+                """).param("id", id).param("other", otherId).update();
+        if (updated == 0) throw missing("Duplicate suggestion could not be found.");
+        feedback(id, predictionId(id), "DUPLICATE", String.valueOf(otherId), "NOT_DUPLICATE", user.id());
+    }
+
+    private Long predictionId(long id) {
+        return predictions.latest(id).map(Predictions.Prediction::id).orElse(null);
+    }
+
+    private void feedback(long ticketId, Long prediction, String field, String ai, String human, long userId) {
+        jdbc.sql("""
+                INSERT INTO feedback (ticket_id,prediction_id,field,ai_value,human_value,accepted,agent_id)
+                VALUES (:id,:prediction,:field,:ai,:human,:accepted,:user)
+                """).param("id", ticketId).param("prediction", prediction, Types.BIGINT).param("field", field)
+                .param("ai", ai, Types.VARCHAR).param("human", human).param("accepted", Objects.equals(ai, human))
+                .param("user", userId).update();
+    }
+
+    private State lock(long id) {
+        return jdbc.sql("SELECT status,team_id,assignee_id FROM tickets WHERE id=:id FOR UPDATE")
+                .param("id", id).query(State.class).optional().orElseThrow(() -> missing("This ticket could not be found."));
+    }
+
+    private void requireOpen(State state) {
+        requireState(!Set.of("RESOLVED", "DUPLICATE").contains(state.status()), "This ticket is closed.");
+    }
+
+    private void requireTeam(SignedInUser user, Short team) {
+        if (team != null && user.role() != SignedInUser.Role.ADMIN && !Objects.equals(user.teamId(), team)) throw forbidden();
+    }
+
+    private void requireTeamLead(SignedInUser user, Short team) {
+        requireTeam(user, team);
+        if (user.role() == SignedInUser.Role.AGENT) throw forbidden();
+    }
+
+    private void requireAssigneeOrLead(SignedInUser user, State state) {
+        if (!Objects.equals(user.id(), state.assigneeId())) requireTeamLead(user, state.teamId());
+    }
+
+    private void requireState(boolean allowed, String message) {
+        if (!allowed) throw conflict(message);
+    }
+
+    private ResponseStatusException forbidden() {
+        return new ResponseStatusException(HttpStatus.FORBIDDEN, "Your role or team cannot perform this action.");
+    }
+
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
+    }
+
+    private ResponseStatusException missing(String message) {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
+    }
+
+    private record State(String status, Short teamId, Long assigneeId) {}
+}

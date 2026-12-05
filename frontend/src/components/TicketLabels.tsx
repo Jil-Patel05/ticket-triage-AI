@@ -23,6 +23,10 @@ export function similarityLabel(score: number) {
   return `${Math.round(Math.max(0, Math.min(score, 1)) * 100)}% similar`
 }
 
+export function categoryTone(code: string) {
+  return (categoryStyle[code as keyof typeof categoryStyle] ?? categoryStyle.GENERAL_QUESTION).tone
+}
+
 export function StatusBadge({ status }: { status: Status }) {
   return <span className="chip status-chip" data-status={status}>{statusLabels[status]}</span>
 }

@@ -1,0 +1,24 @@
+.incident-banner { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; background: light-dark(#fff3cf,#382b13); color: light-dark(#68470d,#ffe09a); border: 1px solid light-dark(#eed693,#725524); border-radius: var(--radius-panel); padding: 10px 12px; }
+.incident-banner span { flex: 1; }
+.ticket-confidence { display: block; margin-top: 4px; color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
+.workflow-notice { padding: 10px 12px; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.workflow-actions, .workflow-fields, .assignment-field { margin-top: 12px; }
+.checkbox-field, .confirmed-field { display: inline-flex; align-items: center; gap: 6px; }
+.confirmed-field { margin-top: 12px; color: var(--teal-hover); }
+.ai-field { font-size: 13px; border: 1px dashed var(--ai); color: var(--ai); border-radius: var(--radius-control); padding: 4px 8px; margin: 8px 0; }
+.suggested-team { margin-block: 8px; }
+.reason-list { list-style: disc; margin: 0 0 8px 18px; color: var(--ink-muted); }
+.evidence { display: grid; gap: 8px; margin: 8px 0; }
+.evidence-bars { display: flex; height: 64px; gap: 4px; align-items: stretch; }
+.evidence-bars button { flex: 1; border-radius: var(--radius-control); border: 1px solid var(--line); display: flex; flex-direction: column; justify-content: end; overflow: hidden; cursor: pointer; }
+.evidence-bars button > span { background: var(--category-color, var(--ink-muted)); opacity: .45; transform-origin: bottom; animation: evidence-grow .4s ease-out; }
+.evidence-bars button > span[data-winning='true'] { opacity: 1; }
+.evidence-bars[data-low='true'] button > span { background: var(--ink-muted); opacity: .45; }
+.evidence details summary { cursor: pointer; color: var(--teal-hover); }
+.evidence details li { padding: 4px 0; }
+.evidence .chip { justify-self: start; }
+.evidence-drawer { width: min(380px, 100%); height: 100%; max-height: none; margin: 0 0 0 auto; padding: 20px; border-left: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.evidence-drawer h2, .evidence-drawer p, .evidence-drawer a { display: block; margin-top: 12px; }
+.evidence-drawer::backdrop { background: #0f141969; }
+@keyframes evidence-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .evidence-bars button > span { animation: none; } }

@@ -13,6 +13,7 @@ class RabbitConfig {
     static final String EVENTS = "ticket.events";
     static final String TRIAGE_QUEUE = "ticket.triage";
     static final String CREATED = "ticket.created";
+    static final String TRIAGE_DLQ = "ticket.triage.dlq";
     static final String EMBED_QUEUE = "ticket.embed";
     static final String EMBED_REQUESTED = "ticket.embed.requested";
 
@@ -22,13 +23,13 @@ class RabbitConfig {
         var deadLetters = new DirectExchange("ticket.dlx");
         var triage = QueueBuilder.durable(TRIAGE_QUEUE)
                 .deadLetterExchange(deadLetters.getName())
-                .deadLetterRoutingKey("ticket.triage.dlq")
+                .deadLetterRoutingKey(TRIAGE_DLQ)
                 .build();
         var embed = QueueBuilder.durable(EMBED_QUEUE)
                 .deadLetterExchange(deadLetters.getName())
                 .deadLetterRoutingKey("ticket.embed.dlq")
                 .build();
-        var triageDeadLetters = QueueBuilder.durable("ticket.triage.dlq").build();
+        var triageDeadLetters = QueueBuilder.durable(TRIAGE_DLQ).build();
         var embedDeadLetters = QueueBuilder.durable("ticket.embed.dlq").build();
 
         return new Declarables(events, deadLetters, triage, embed, triageDeadLetters, embedDeadLetters,

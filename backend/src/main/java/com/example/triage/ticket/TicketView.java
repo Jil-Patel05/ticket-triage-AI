@@ -11,9 +11,10 @@ import java.util.List;
 record TicketView(long id, String title, String description, String requesterName, String requesterEmail,
                   Ticket.Status status, Category category, Ticket.Priority priority, boolean isUrgent,
                   Team team, Assignee assignee, String routingSource, String resolutionNotes,
+                  String triageError, boolean isLabeled, Long duplicateOfId, String aiSummary, Double confidence,
                   Instant resolvedAt, Instant createdAt, Instant updatedAt) {
     record Page(List<TicketView> items, int page, int size, long totalElements, int totalPages) {}
 
-    record Detail(TicketView ticket, Object prediction, List<Similar> similar,
-                  List<Resolution> suggestedResolutions, List<Object> feedback) {}
+    record Detail(TicketView ticket, Predictions.Prediction prediction, List<Similar> similar,
+                  List<Resolution> suggestedResolutions, List<Predictions.Feedback> feedback) {}
 }

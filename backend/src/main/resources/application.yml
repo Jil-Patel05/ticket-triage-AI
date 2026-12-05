@@ -42,6 +42,11 @@ spring:
 triage:
   similar-threshold: ${SIMILAR_THRESHOLD:0.75}
   duplicate-threshold: ${DUPLICATE_THRESHOLD:0.90}
+  strategy: ${TRIAGE_STRATEGY:HYBRID}
+  knn-k: ${KNN_K:7}
+  auto-route-threshold: ${AUTO_ROUTE_THRESHOLD:0.80}
+  incident-window-min: ${INCIDENT_WINDOW_MIN:30}
+  incident-min-tickets: ${INCIDENT_MIN_TICKETS:3}
 ---
 spring:
   config:

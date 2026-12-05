@@ -1,13 +1,14 @@
 package com.example.triage.ticket;
 
 import com.example.triage.auth.SignedInUser;
-import com.example.triage.messaging.EmbeddingRequested;
+import com.example.triage.messaging.TriageRequested;
 import com.example.triage.similarity.EmbeddingIndex;
 import com.example.triage.similarity.TicketSearch;
 import com.example.triage.team.TeamDirectory;
 import com.example.triage.team.TeamDirectory.Assignee;
 import com.example.triage.team.TeamDirectory.Category;
 import com.example.triage.team.TeamDirectory.Team;
+import com.example.triage.triage.Incidents;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -29,14 +30,18 @@ class TicketService {
     private final EmbeddingIndex index;
     private final TicketSearch search;
     private final ApplicationEventPublisher events;
+    private final Predictions predictions;
+    private final Incidents incidents;
 
     TicketService(TicketRepository tickets, TeamDirectory directory, EmbeddingIndex index,
-                  TicketSearch search, ApplicationEventPublisher events) {
+                  TicketSearch search, ApplicationEventPublisher events, Predictions predictions, Incidents incidents) {
         this.tickets = tickets;
         this.directory = directory;
         this.index = index;
         this.search = search;
         this.events = events;
+        this.predictions = predictions;
+        this.incidents = incidents;
     }
 
     @Transactional
@@ -50,15 +55,18 @@ class TicketService {
     }
 
     TicketView.Page list(TicketFilter filter, SignedInUser user) {
-        var page = tickets.findAll(filter.specification(user), filter.paging());
+        var incidentIds = filter.incidentId() == null ? null : incidents.ticketIds(filter.incidentId());
+        var page = tickets.findAll(filter.specification(user, incidentIds), filter.paging());
         return new TicketView.Page(views(page.getContent()), page.getNumber(), page.getSize(),
                 page.getTotalElements(), page.getTotalPages());
     }
 
     TicketView.Detail detail(long id) {
         var ticket = tickets.findById(id).orElseThrow(TicketService::notFound);
-        return new TicketView.Detail(views(List.of(ticket)).getFirst(), null,
-                search.similar(id), search.resolutions(id), List.of());
+        var prediction = ticket.status == Ticket.Status.NEW || ticket.status == Ticket.Status.TRIAGING
+                ? null : predictions.latest(id).orElse(null);
+        return new TicketView.Detail(views(List.of(ticket)).getFirst(), prediction,
+                search.similar(id), search.resolutions(id), predictions.feedback(id));
     }
 
     @Transactional
@@ -70,7 +78,7 @@ class TicketService {
         ticket.apply(input);
         if (textChanged) {
             index.invalidate(id);
-            events.publishEvent(new EmbeddingRequested(id));
+            events.publishEvent(new TriageRequested(id, ++ticket.triageRun));
         }
         return views(List.of(ticket)).getFirst();
     }
@@ -88,7 +96,7 @@ class TicketService {
 
     private Ticket createTicket(TicketInput input) {
         var ticket = tickets.save(new Ticket(input));
-        events.publishEvent(new EmbeddingRequested(ticket.id));
+        events.publishEvent(new TriageRequested(ticket.id, ticket.triageRun));
         return ticket;
     }
 
@@ -110,11 +118,17 @@ class TicketService {
         var ids = rows.stream().map(ticket -> ticket.assigneeId).filter(Objects::nonNull).distinct().toList();
         Map<Long, Assignee> assignees = directory.assignees(ids).stream()
                 .collect(Collectors.toMap(Assignee::id, Function.identity()));
+        var summaries = predictions.summaries(rows.stream().map(ticket -> ticket.id).toList());
 
-        return rows.stream().map(ticket -> new TicketView(ticket.id, ticket.title, ticket.description,
+        return rows.stream().map(ticket -> {
+            var summary = summaries.get(ticket.id);
+            return new TicketView(ticket.id, ticket.title, ticket.description,
                 ticket.requesterName, ticket.requesterEmail, ticket.status, categories.get(ticket.categoryId),
                 ticket.priority, ticket.isUrgent, teams.get(ticket.teamId), assignees.get(ticket.assigneeId),
-                ticket.routingSource, ticket.resolutionNotes, ticket.resolvedAt, ticket.createdAt, ticket.updatedAt)).toList();
+                ticket.routingSource, ticket.resolutionNotes, ticket.triageError, ticket.isLabeled, ticket.duplicateOfId,
+                summary == null ? null : summary.summary(), summary == null ? null : summary.confidence(),
+                ticket.resolvedAt, ticket.createdAt, ticket.updatedAt);
+        }).toList();
     }
 
     private static ResponseStatusException notFound() {

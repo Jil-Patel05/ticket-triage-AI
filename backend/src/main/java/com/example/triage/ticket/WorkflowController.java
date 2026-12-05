@@ -1,0 +1,74 @@
+package com.example.triage.ticket;
+
+import com.example.triage.auth.SignedInUser;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@Profile("api")
+@RequestMapping("/api/tickets/{id}")
+@SecurityRequirement(name = "bearerAuth")
+@ResponseStatus(HttpStatus.NO_CONTENT)
+class WorkflowController {
+    private final TicketWorkflow workflow;
+    WorkflowController(TicketWorkflow workflow) { this.workflow = workflow; }
+
+    @PostMapping("/triage")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void retry(@PathVariable long id, @AuthenticationPrincipal SignedInUser user) { workflow.retry(id, user); }
+
+    @PostMapping("/accept")
+    void accept(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @RequestBody(required = false) Accept input) {
+        workflow.accept(id, user, input != null && input.assignToMe());
+    }
+
+    @PostMapping("/override")
+    void override(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Changes input) {
+        workflow.override(id, user, input.categoryId(), input.priority().name(), input.isUrgent(), input.teamId());
+    }
+
+    @PostMapping("/claim")
+    void claim(@PathVariable long id, @AuthenticationPrincipal SignedInUser user) { workflow.claim(id, user); }
+
+    @PostMapping("/assign")
+    void assign(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Assignment input) {
+        workflow.assign(id, user, input.assigneeId());
+    }
+
+    @PostMapping("/release")
+    void release(@PathVariable long id, @AuthenticationPrincipal SignedInUser user) { workflow.release(id, user); }
+
+    @PostMapping("/resolve")
+    void resolve(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Resolution input) {
+        workflow.resolve(id, user, input.resolutionNotes());
+    }
+
+    @PostMapping("/duplicate")
+    void duplicate(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Duplicate input) {
+        workflow.duplicate(id, user, input.duplicateOfId());
+    }
+
+    @PostMapping("/similar/{otherId}/dismiss")
+    void dismiss(@PathVariable long id, @PathVariable long otherId, @AuthenticationPrincipal SignedInUser user) {
+        workflow.dismiss(id, user, otherId);
+    }
+
+    record Accept(boolean assignToMe) {}
+    record Changes(@NotNull @Positive Short categoryId, @NotNull Ticket.Priority priority, boolean isUrgent, @Positive Short teamId) {}
+    record Assignment(@NotNull @Positive Long assigneeId) {}
+    record Resolution(@NotBlank @Size(max=5000) String resolutionNotes) {}
+    record Duplicate(@NotNull @Positive Long duplicateOfId) {}
+}

@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Inbox, Plus, Search } from 'lucide-react'
-import { api, type Category, type Member, type Session, type Status, type Team, type Ticket, type TicketPage } from '../api'
+import { ChevronLeft, ChevronRight, Inbox, Plus, Search, TriangleAlert } from 'lucide-react'
+import { api, type Category, type Incident, type Member, type Session, type Status, type Team, type Ticket, type TicketPage } from '../api'
 import { CategoryBadge, PriorityBadge, StatusBadge, statusLabels, TicketTime, priorities } from '../components/TicketLabels'
 
 const statuses = Object.keys(statusLabels) as Status[]
@@ -33,9 +33,9 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
         <Link className="ticket-link" to={`/tickets/${ticket.id}`}>
           <span className="ticket-id">#{ticket.id}</span><span>{ticket.title}</span>
         </Link>
-        <span className="ticket-preview">{ticket.description}</span>
+        <span className="ticket-preview">{ticket.status === 'TRIAGING' ? 'Triaging…' : ticket.aiSummary ?? ticket.description}</span>
       </td>
-      <td><StatusBadge status={ticket.status} /></td>
+      <td><StatusBadge status={ticket.status} />{ticket.confidence !== null && ticket.confidence !== undefined && <span className="ticket-confidence">{Math.round(ticket.confidence * 100)}% confidence</span>}</td>
       <td><CategoryBadge category={ticket.category} /></td>
       <td><PriorityBadge priority={ticket.priority} urgent={ticket.isUrgent} /></td>
       <td className="team-cell">{ticket.team?.name ?? <span className="unassigned">Unrouted</span>}</td>
@@ -75,8 +75,11 @@ export function QueuePage({ session }: { session: Session }) {
   const queue = useQuery({
     queryKey: ['tickets', queryString],
     queryFn: ({ signal }) => api<TicketPage>(`/tickets?${queryString}`, { token: session.token, signal }),
-    refetchInterval: 15000,
+    refetchInterval: ({ state }) => state.data?.items.some(ticket => ['NEW','TRIAGING'].includes(ticket.status)) ? 2000 : 10000,
   })
+  const incidents = useQuery({ queryKey: ['incidents'], queryFn: ({signal}) =>
+    api<Incident[]>('/incidents/active',{token:session.token,signal}), refetchInterval: 4000, staleTime: 2000 })
+  const incident = incidents.data?.[0]
   const categories = useQuery({ queryKey: ['categories'], queryFn: ({ signal }) => api<Category[]>('/categories', { token: session.token, signal }) })
   const teams = useQuery({ queryKey: ['teams'], queryFn: ({ signal }) => api<Team[]>('/teams', { token: session.token, signal }) })
   const members = useQuery({ queryKey: ['members', teamId], enabled: Boolean(teamId),
@@ -97,6 +100,12 @@ export function QueuePage({ session }: { session: Session }) {
         <h1>Tickets</h1>
         <Link className="button primary" to="/tickets/new"><Plus size={18} aria-hidden="true" />New ticket</Link>
       </div>
+      {(incident || params.has('incidentId')) && <div className="incident-banner">
+        <TriangleAlert size={20} aria-hidden="true" />
+        <span>{incident ? `Possible incident: ${incident.ticketIds.length} similar tickets in ${incident.windowMinutes} minutes` : 'Incident filter'}</span>
+        {params.has('incidentId') ? <button className="button" type="button" onClick={() => setParams({})}>Clear incident filter</button> :
+          incident && <button className="button" type="button" onClick={() => setParams({incidentId:String(incident.anchorId)})}>View tickets</button>}
+      </div>}
       <section className="queue-panel" aria-label="Ticket queue" aria-busy={queue.isPending}>
         <nav className="queue-tabs" aria-label="Queue views">
           {availableTabs.map(({ id, label }, index) => (

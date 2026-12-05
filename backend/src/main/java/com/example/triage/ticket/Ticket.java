@@ -29,6 +29,10 @@ class Ticket {
     Long assigneeId;
     String routingSource;
     String resolutionNotes;
+    String triageError;
+    int triageRun;
+    boolean isLabeled;
+    Long duplicateOfId;
     Instant resolvedAt;
     Instant createdAt;
     Instant updatedAt;

@@ -45,6 +45,11 @@ public class EmbeddingIndex {
                 """).param("id", ticketId).param("model", model).query(Document.class).optional();
     }
 
+    public Optional<String> vector(long ticketId) {
+        return jdbc.sql("SELECT embedding::text FROM ticket_embeddings WHERE ticket_id=:id AND model=:model")
+                .param("id", ticketId).param("model", model).query(String.class).optional();
+    }
+
     @Transactional
     public void refreshLinks() {
         lockForWrite();
