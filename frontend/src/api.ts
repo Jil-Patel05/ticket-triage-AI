@@ -1,0 +1,43 @@
+export type Role = 'ADMIN' | 'TEAM_LEAD' | 'AGENT'
+export type Status = 'NEW' | 'TRIAGING' | 'NEEDS_REVIEW' | 'ROUTED' | 'IN_PROGRESS' | 'RESOLVED' | 'DUPLICATE' | 'TRIAGE_FAILED'
+export type Priority = 'P1' | 'P2' | 'P3' | 'P4'
+export type Team = { id: number; name: string }
+export type Category = { id: number; code: string; name: string; defaultTeamId: number }
+export type Member = { id: number; fullName: string; available: boolean; openTickets: number }
+export type User = {
+  id: number; email: string; fullName: string; role: Role
+  teamId: number | null; teamName: string | null; available: boolean
+}
+export type Session = { token: string; user: User }
+export type TicketInput = { title: string; description: string; requesterName: string; requesterEmail: string }
+export type Ticket = Omit<TicketInput, 'requesterName' | 'requesterEmail'> & {
+  id: number; requesterName: string | null; requesterEmail: string | null
+  status: Status; category: Category | null; priority: Priority | null; isUrgent: boolean
+  team: Team | null; assignee: Pick<Member, 'id' | 'fullName'> | null; routingSource: 'AI' | 'HUMAN' | null
+  createdAt: string; updatedAt: string; resolvedAt: string | null; resolutionNotes: string | null
+}
+export type TicketDetail = { ticket: Ticket }
+export type TicketPage = { items: Ticket[]; page: number; size: number; totalElements: number; totalPages: number }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string, readonly fields: Record<string, string> = {}) {
+    super(message)
+  }
+}
+
+export async function api<T>(path: string, options: { token?: string; method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json, application/problem+json' })
+  if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  const response = await fetch(`/api${path}`, {
+    method: options.method, headers, signal: options.signal,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  })
+  if (!response.ok) {
+    const problem = await response.json().catch(() => ({}))
+    if (response.status === 401 && options.token) window.dispatchEvent(new Event('triage-session-expired'))
+    throw new ApiError(response.status, problem.detail ?? 'The request failed. Try again.', problem.fields)
+  }
+  if (response.status === 204) return undefined as T
+  return response.json()
+}

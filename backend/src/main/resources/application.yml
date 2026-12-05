@@ -1,6 +1,8 @@
 spring:
   application:
     name: ticket-triage
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   profiles:
     default: api
   jpa:
@@ -28,6 +30,9 @@ spring:
       embedding:
         options:
           model: ${EMBEDDING_MODEL:nomic-embed-text}
+  mvc:
+    problemdetails:
+      enabled: true
 ---
 spring:
   config:

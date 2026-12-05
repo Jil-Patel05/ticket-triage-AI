@@ -77,6 +77,9 @@ services:
         EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
         CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
       SPRING_PROFILES_ACTIVE: api
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Passw0rd!}
+      DEMO_SIGN_IN: ${DEMO_SIGN_IN:-true}
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
 
   worker:

@@ -118,8 +118,6 @@
   background: var(--surface);
 }
 
-.topbar-label { color: var(--ink-muted); }
-
 .icon-button {
   display: grid;
   place-items: center;
@@ -178,7 +176,6 @@
 }
 
 @media (max-width: 25rem) {
-  .topbar-label { display: none; }
   .brand { padding-inline: 12px; gap: 8px; font-size: 15px; }
   .brand-icon { width: 28px; height: 28px; }
   .shell[data-collapsed='true'] .brand { padding-inline: 16px; }
