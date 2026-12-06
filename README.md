@@ -88,6 +88,10 @@ Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A**
 
 ![Ticket detail showing similar-ticket evidence for a sign-in problem](docs/ticket-evidence.webp)
 
+Chrome Lighthouse scored the ticket queue and ticket detail 100 for accessibility in both light and dark themes. The walkthrough also covered keyboard navigation, accept and undo, claim and release, reduced motion, and recovery guidance when the API is unreachable.
+
+On 6 December 2026, `docker compose up --build -d` started a fresh checkout with empty PostgreSQL and RabbitMQ volumes, the cached CPU demo models, and alternate local ports. The worker indexed all 400 seed tickets. Admin sign-in, the public requester form, and the RabbitMQ queues passed the startup checks.
+
 ## Evaluation
 
 Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out document pairs by cosine similarity. Semantic search and PostgreSQL full-text search both use the held-out titles as queries and compare recall in the top five results.
