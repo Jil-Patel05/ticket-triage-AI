@@ -58,7 +58,7 @@ The first startup imports 400 labeled sample tickets if the ticket table is empt
 
 The API queues missing ticket IDs through `ticket.embed` after startup seeding. New tickets and edits to ticket text go through `ticket.triage` after the database commit. The worker loads each ticket, generates its embedding with Ollama, and stores the 768-dimensional vector and model name in PostgreSQL. Tickets can be submitted while indexing runs. The app shows indexing progress and RabbitMQ shows the queue depth. Three failed embedding attempts send a job to `ticket.embed.dlq`. Restarting the API queues missing vectors again.
 
-Search for `can't log in` in both modes to compare retrieval based on meaning with PostgreSQL full-text matching. Press Ctrl/Cmd+K or / in the workspace to search from the command palette. Ticket detail shows scored similar tickets and relevant past resolutions. A cosine similarity of at least 0.75 qualifies as similar by default, and at least 0.90 is flagged as a likely duplicate. The flag is a suggestion for review. Changes to `SIMILAR_THRESHOLD` or `DUPLICATE_THRESHOLD` take effect after restart using the saved vectors.
+Search for `can't log in` in both modes to compare retrieval based on meaning with PostgreSQL full-text matching. Press Ctrl/Cmd+K or / in the workspace to search from the command palette. Ticket detail shows scored similar tickets and relevant past resolutions. A cosine similarity of at least 0.75 qualifies as similar by default, and at least 0.76 is flagged as a likely duplicate. The flag is a suggestion for review. Changes to `SIMILAR_THRESHOLD` or `DUPLICATE_THRESHOLD` take effect after restart using the saved vectors.
 
 For `nomic-embed-text`, documents use the `search_document:` prefix and queries use `search_query:`. Document input is the title and description, trimmed to 2,000 characters. The existing schema expects 768 dimensions. Selecting another model with the same dimension queues a fresh backfill at startup. Keyword search stays available when Ollama is unavailable.
 
@@ -69,6 +69,8 @@ The default `HYBRID` strategy combines the votes of seven labeled neighbors with
 At 80% confidence the worker routes the ticket automatically. Otherwise it sends suggestions to Needs review. Agents can accept or override them and confirm a label for future votes. Agents can claim tickets of their own team, while team leads can assign a team member. The detail page shows the evidence, field feedback, similar tickets, and past resolutions.
 
 The worker records each prediction and acknowledges the message after saving the outcome. A claim ID lets a RabbitMQ redelivery resume its own work. Three failed attempts send a job to the triage dead-letter queue. Failed tickets can be retried from the detail page, and the API periodically checks for stalled tickets.
+
+The Docker checks on 6 December 2026 covered interruption after a worker claimed a ticket, duplicate delivery, and submission during an Ollama outage followed by retry. They also verified P1 escalation and the incident banner for three related reports. A later prediction used a human-confirmed label, and the team change appeared in analytics.
 
 ## Demo walkthrough
 
@@ -83,6 +85,35 @@ Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A**
 ## Evaluation
 
 Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out document pairs by cosine similarity. Semantic search and PostgreSQL full-text search both use the held-out titles as queries and compare recall in the top five results.
+
+The local CPU benchmark uses `nomic-embed-text` and `qwen2.5:0.5b`. To reproduce the model settings, add these values to `.env` and restart the stack.
+
+```dotenv
+CHAT_MODEL=qwen2.5:0.5b
+OLLAMA_CPU_THREADS=2
+OLLAMA_REPACK_WEIGHTS=1
+OLLAMA_READ_TIMEOUT=90s
+```
+
+### Recorded results
+
+Docker evaluation run 3 completed on 6 December 2026. It used all 120 held-out tickets and seven neighbors from the 400 labeled seed tickets. The chat model returned 119 valid predictions. Hybrid used kNN for the remaining ticket.
+
+| Strategy | Category accuracy | Category macro F1 | Team accuracy | Exact priority | Priority within one level | Urgency F1 | Auto-route coverage | Auto-route team precision |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| kNN only | 71.7% | 70.2% | 80.0% | 68.3% | 95.8% | 0.0% | 46.7% | 92.9% |
+| LLM only | 20.8% | 8.9% | 37.5% | 9.2% | 18.3% | 16.9% | 0.0% | — |
+| Hybrid | 59.2% | 59.1% | 69.2% | 10.0% | 19.2% | 16.9% | 42.5% | 94.1% |
+
+At the retained auto-route threshold of 0.80, Hybrid routed 51 tickets and selected the correct team for 48. At 0.85, it would route 45 tickets and select the correct team for 43. On this dataset, kNN had the highest overall category and team accuracy. The small chat model marked every ticket it classified as urgent, which yielded 9.2% urgency precision.
+
+The selected duplicate threshold of 0.76 produced the highest F1 in the sweep at 91.3%. It found 68 of 78 labeled pairs, with 95.8% precision and 87.2% recall. The previous threshold of 0.90 found 5 pairs at 100% precision. Semantic retrieval recalled 94.9% of the labeled duplicate matches in its top five results. PostgreSQL keyword search recalled 3.8% with the same queries.
+
+| Latency on the local CPU | p50 | p95 |
+| --- | ---: | ---: |
+| Ticket embedding | 201 ms | 574 ms |
+| Chat model | 6,364 ms | 11,014 ms |
+| Total triage | 6,641 ms | 11,744 ms |
 
 ## Architecture
 

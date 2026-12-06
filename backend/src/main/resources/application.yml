@@ -41,7 +41,7 @@ spring:
       enabled: true
 triage:
   similar-threshold: ${SIMILAR_THRESHOLD:0.75}
-  duplicate-threshold: ${DUPLICATE_THRESHOLD:0.90}
+  duplicate-threshold: ${DUPLICATE_THRESHOLD:0.76}
   strategy: ${TRIAGE_STRATEGY:HYBRID}
   knn-k: ${KNN_K:7}
   auto-route-threshold: ${AUTO_ROUTE_THRESHOLD:0.80}
