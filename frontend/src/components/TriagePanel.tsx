@@ -10,11 +10,12 @@ export type TicketAction = (path: string, success: string, body?: unknown) => vo
 function Evidence({ prediction, categories }: { prediction: Prediction; categories: Category[] }) {
   const [selected, setSelected] = useState<Neighbor | null>(null)
   const drawer = useRef<HTMLDialogElement>(null)
-  const neighbors = prediction.knn?.neighbours ?? []
-  if (!neighbors.length) return null
+  const evidence = prediction.knn
+  if (!evidence?.neighbours.length) return null
+  const { code: winner, neighbours: neighbors } = evidence
   const categoryName = (code: string) => categories.find((category) => category.code === code)?.name ?? code
   const low = neighbors[0].similarity < 0.55
-  const agreed = neighbors.filter((neighbor) => neighbor.category === prediction.category.code).length
+  const agreed = neighbors.filter((neighbor) => neighbor.category === winner).length
   const label = (neighbor: Neighbor) => `${neighbor.title}, ${categoryName(neighbor.category)}, ${similarityLabel(neighbor.similarity)}`
   return (
     <div className="evidence">
@@ -22,19 +23,20 @@ function Evidence({ prediction, categories }: { prediction: Prediction; categori
         {neighbors.map((neighbor) => (
           <button key={neighbor.ticketId} type="button" title={label(neighbor)} aria-label={label(neighbor)}
             onClick={() => { setSelected(neighbor); drawer.current?.showModal() }}>
-            <span data-category={categoryTone(neighbor.category)} data-winning={neighbor.category === prediction.category.code}
+            <span data-category={categoryTone(neighbor.category)} data-winning={neighbor.category === winner}
               style={{ height: `${Math.max(4, Math.min(neighbor.similarity, 1) * 100)}%` }} />
           </button>
         ))}
       </div>
-      <p>{low ? 'No close matches. This looks like a new kind of ticket.' : `${agreed} of ${neighbors.length} similar tickets were ${categoryName(prediction.category.code)}.`}</p>
-      {prediction.llm && <span className="chip">{prediction.llm.code === prediction.category.code
+      <p>{low ? 'No close matches. This looks like a new kind of ticket.' : `${agreed} of ${neighbors.length} similar tickets were ${categoryName(winner)}.`}</p>
+      {prediction.llm && <span className="chip">{prediction.llm.code === winner
         ? 'AI model agrees' : `AI model suggests ${categoryName(prediction.llm.code)}`}</span>}
       <details><summary>Show the {neighbors.length} tickets</summary>
         <ul>{neighbors.map(neighbor => <li key={neighbor.ticketId}><Link className="text-link" to={`/tickets/${neighbor.ticketId}`}>{neighbor.title}</Link> · {categoryName(neighbor.category)} · {similarityLabel(neighbor.similarity)}</li>)}</ul>
       </details>
       <dialog ref={drawer} className="evidence-drawer" aria-label="Evidence ticket">
-        {selected && <><button className="button" type="button" onClick={() => drawer.current?.close()}>Close</button><h2>{selected.title}</h2>
+        <button className="button" type="button" onClick={() => drawer.current?.close()}>Close</button>
+        {selected && <><h2>{selected.title}</h2>
           <p>{categoryName(selected.category)} · {similarityLabel(selected.similarity)}</p>
           <Link className="text-link" to={`/tickets/${selected.ticketId}`} onClick={() => drawer.current?.close()}>Open ticket #{selected.ticketId}</Link></>}
       </dialog>

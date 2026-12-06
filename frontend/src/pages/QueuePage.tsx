@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Inbox, Plus, Search, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Plus, Search, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import { api, type Category, type Incident, type Member, type Session, type Status, type Team, type Ticket, type TicketPage } from '../api'
 import { CategoryBadge, PriorityBadge, StatusBadge, statusLabels, TicketTime, priorities } from '../components/TicketLabels'
 import { ignoreLetterShortcut } from '../shortcuts'
@@ -71,6 +71,8 @@ export function QueuePage({ session }: { session: Session }) {
   const teamId = filters.get('teamId')
   const queryText = params.get('q') ?? ''
   const [search, setSearch] = useState(queryText)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const activeFilters = ['categoryId', 'priority', 'teamId', 'assignee', 'status'].filter(key => params.get(key)).length
   const table = useRef<HTMLTableElement>(null)
   const client = useQueryClient()
   const [notice, setNotice] = useState<{ id: number; text: string; undo: boolean } | null>(null)
@@ -132,6 +134,7 @@ export function QueuePage({ session }: { session: Session }) {
       const countFilters = new URLSearchParams({ ...tabFilters(id, session.user.teamId), size: '1' })
       return { queryKey: ['tickets', 'count', id, session.user.id],
         queryFn: async ({ signal }: { signal: AbortSignal }) => (await api<TicketPage>(`/tickets?${countFilters}`, { token: session.token, signal })).totalElements,
+        refetchInterval: 10000,
       }
     }),
   })
@@ -204,26 +207,32 @@ export function QueuePage({ session }: { session: Session }) {
             <label className="filter-field">Title<input className="control" type="search" placeholder="Search ticket titles" maxLength={200} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
             <button className="button" type="submit" aria-label="Search ticket titles"><Search size={16} aria-hidden="true" /></button>
           </form>
-          <Filter label="Category" value={filters.get('categoryId') ?? ''} onChange={(e) => update({ categoryId: e.target.value })}>
-            <option value="">All categories</option>
-            {categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </Filter>
-          <Filter label="Priority" value={filters.get('priority') ?? ''} onChange={(e) => update({ priority: e.target.value })}>
-            <option value="">All priorities</option>{priorities.map((priority) => <option key={priority}>{priority}</option>)}
-          </Filter>
-          <Filter label="Team" value={teamId ?? ''} disabled={tab === 'team'} onChange={(e) => update({ teamId: e.target.value, assignee: '' })}>
-            <option value="">All teams</option>{teams.data?.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-          </Filter>
-          <Filter label="Assignee" value={filters.get('assignee') ?? ''} disabled={tab === 'mine'} onChange={(e) => update({ assignee: e.target.value })}>
-            <option value="">Anyone</option><option value="me">Me</option><option value="unassigned">Unassigned</option>
-            {members.data?.map((member) => <option key={member.id} value={member.id}>{member.fullName}</option>)}
-          </Filter>
-          <Filter label="Status" value={filters.get('status') ?? ''} disabled={tab === 'review'} onChange={(e) => update({ status: e.target.value })}>
-            <option value="">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
-          </Filter>
-          <Filter label="Sort" value={filters.get('sort') ?? 'createdAt,desc'} onChange={(e) => update({ sort: e.target.value })}>
-            <option value="createdAt,desc">Newest first</option><option value="createdAt,asc">Oldest first</option><option value="title,asc">Title A–Z</option>
-          </Filter>
+          <button className="button queue-filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="queue-filters"
+            onClick={() => setFiltersOpen(open => !open)}>
+            <SlidersHorizontal size={16} aria-hidden="true" />Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </button>
+          <div className="queue-filters" id="queue-filters" data-open={filtersOpen}>
+            <Filter label="Category" value={filters.get('categoryId') ?? ''} onChange={(e) => update({ categoryId: e.target.value })}>
+              <option value="">All categories</option>
+              {categories.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+            </Filter>
+            <Filter label="Priority" value={filters.get('priority') ?? ''} onChange={(e) => update({ priority: e.target.value })}>
+              <option value="">All priorities</option>{priorities.map((priority) => <option key={priority}>{priority}</option>)}
+            </Filter>
+            <Filter label="Team" value={teamId ?? ''} disabled={tab === 'team'} onChange={(e) => update({ teamId: e.target.value, assignee: '' })}>
+              <option value="">All teams</option>{teams.data?.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+            </Filter>
+            <Filter label="Assignee" value={filters.get('assignee') ?? ''} disabled={tab === 'mine'} onChange={(e) => update({ assignee: e.target.value })}>
+              <option value="">Anyone</option><option value="me">Me</option><option value="unassigned">Unassigned</option>
+              {members.data?.map((member) => <option key={member.id} value={member.id}>{member.fullName}</option>)}
+            </Filter>
+            <Filter label="Status" value={filters.get('status') ?? ''} disabled={tab === 'review'} onChange={(e) => update({ status: e.target.value })}>
+              <option value="">All statuses</option>{statuses.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}
+            </Filter>
+            <Filter label="Sort" value={filters.get('sort') ?? 'createdAt,desc'} onChange={(e) => update({ sort: e.target.value })}>
+              <option value="createdAt,desc">Newest first</option><option value="createdAt,asc">Oldest first</option><option value="title,asc">Title A–Z</option>
+            </Filter>
+          </div>
         </div>
         {referencesFailed && <div className="reference-error" role="alert">Some filter options could not load. <button className="text-link" type="button" onClick={() => { void categories.refetch(); void teams.refetch(); if (teamId) void members.refetch() }}>Try again</button></div>}
         {queue.isPending ? (
