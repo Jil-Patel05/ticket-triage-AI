@@ -82,6 +82,12 @@ The Docker checks on 6 December 2026 covered interruption after a worker claimed
 
 Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A** to accept suggestions, **M** to claim an eligible ticket, and **?** for keyboard help. Accepting suggestions offers an undo for five seconds.
 
+[Watch the short demo GIF](docs/triage-demo.gif)
+
+![Ticket queue showing a live outage incident](docs/incident-queue.webp)
+
+![Ticket detail showing similar-ticket evidence for a sign-in problem](docs/ticket-evidence.webp)
+
 ## Evaluation
 
 Run the benchmark as admin after indexing reaches 400 tickets. The 120 held-out examples are classified in memory against labeled seed vectors. The report evaluates all three strategies against the same examples, counts missing predictions as incorrect and shows how many model responses passed validation. Auto-route precision measures whether the assigned team is correct. The duplicate sweep scores held-out document pairs by cosine similarity. Semantic search and PostgreSQL full-text search both use the held-out titles as queries and compare recall in the top five results.

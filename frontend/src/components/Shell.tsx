@@ -149,8 +149,10 @@ export function Shell({ session, onSignOut, onSessionChange }: {
           >
             <SidebarIcon aria-hidden="true" size={18} />
           </button>
-          <button className="command-trigger" type="button" aria-label="Open ticket search and commands" onClick={() => dialog.current?.showModal()}>
-            <Search size={16} aria-hidden="true" /><span>Search tickets or find a command</span><kbd>Ctrl K</kbd>
+          <button className="command-trigger" type="button" aria-labelledby="command-label command-key"
+            onClick={() => dialog.current?.showModal()}>
+            <Search size={16} aria-hidden="true" /><span id="command-label">Search tickets or find a command</span>{' '}
+            <kbd id="command-key">Ctrl K</kbd>
           </button>
           <div className="top-actions">
             <button className="icon-button" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => help.current?.showModal()}>
@@ -158,7 +160,7 @@ export function Shell({ session, onSignOut, onSessionChange }: {
             </button>
             <ThemeToggle />
             <details className="user-menu">
-              <summary aria-label="Account menu"><span className="avatar">{initials}</span></summary>
+              <summary aria-label={`Account menu for ${initials}`}><span className="avatar">{initials}</span></summary>
               <div className="account-popover">
                 <strong>{user.fullName}</strong>
                 <p>{user.teamName ?? 'Administrator'}</p>

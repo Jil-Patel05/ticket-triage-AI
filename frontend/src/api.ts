@@ -49,6 +49,9 @@ export async function api<T>(path: string, options: { token?: string; method?: s
   const response = await fetch(`/api${path}`, {
     method: options.method, headers, signal: options.signal,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  }).catch((error: unknown) => {
+    if (options.signal?.aborted) throw error
+    throw new ApiError(0, 'Could not connect. Check your connection and try again.')
   })
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}))

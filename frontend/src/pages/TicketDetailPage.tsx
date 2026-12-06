@@ -106,7 +106,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
             <div className="detail-grid">
               <div className="detail-main">
                 <section className="queue-panel detail-panel" aria-labelledby="ticket-description">
-                  <div className="detail-meta"><StatusBadge status={ticket.status} /><TicketTime value={ticket.createdAt} detailed /></div>
+                  <div className="detail-meta"><span aria-live="polite"><StatusBadge status={ticket.status} /></span><TicketTime value={ticket.createdAt} detailed /></div>
                   <h2 id="ticket-description">Description</h2>
                   <p className="ticket-body">{ticket.description}</p>
                   {ticket.requesterName && <dl className="detail-facts"><div><dt>Requester</dt><dd>{ticket.requesterName}</dd></div>{ticket.requesterEmail && <div><dt>Email</dt><dd>{ticket.requesterEmail}</dd></div>}</dl>}
