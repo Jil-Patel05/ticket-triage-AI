@@ -2,20 +2,16 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Session, type User } from './api'
-import { Shell } from './components/Shell'
 import { AuthPage } from './areas/site/AuthPage'
 import { customerHome, LegacyStaffRedirect, SignInRedirect, signedInDestination } from './areas/site/navigation'
-import { SiteLayout, SiteHome, MyRequests, RaiseRequest } from './areas/site/SiteLayout'
+import { SiteLayout, MyRequests, RaiseRequest } from './areas/site/SiteLayout'
+import { HomePage } from './areas/site/HomePage'
+import { HelpPage } from './areas/site/HelpPage'
+import { ContactPage } from './areas/site/ContactPage'
 import { AccountPage } from './areas/portal/AccountPage'
-import { QueuePage } from './pages/QueuePage'
-import { SearchPage } from './pages/SearchPage'
-import { TicketDetailPage } from './pages/TicketDetailPage'
-import { AnalyticsPage } from './pages/AnalyticsPage'
-import { EvaluationPage } from './pages/EvaluationPage'
-import { DemoPage } from './pages/DemoPage'
-import { TeamPage } from './pages/TeamPage'
 
-const TicketFormPage = lazy(() => import('./pages/TicketFormPage').then(({ TicketFormPage: page }) => ({ default: page })))
+const HelpArticlePage = lazy(() => import('./areas/site/HelpArticlePage'))
+const StaffWorkspace = lazy(() => import('./areas/app/StaffWorkspace'))
 
 const storageKey = 'ticket-triage-session'
 
@@ -76,8 +72,13 @@ export function App() {
 
   return (
     <Routes>
-      <Route element={<SiteLayout session={session} />}>
-        <Route index element={<SiteHome session={session} />} />
+      <Route element={<SiteLayout session={session} onSignOut={signOut} />}>
+        <Route index element={<HomePage session={session} />} />
+        <Route path="/help" element={<HelpPage session={session} />} />
+        <Route path="/help/:slug" element={<Suspense fallback={<p role="status">Loading help article…</p>}>
+          <HelpArticlePage session={session} />
+        </Suspense>} />
+        <Route path="/contact" element={<ContactPage session={session} />} />
         <Route path="/login" element={session ? <Navigate replace to={authDestination} /> : <AuthPage key="login" onAuth={signIn} />} />
         <Route path="/signup" element={session ? <Navigate replace to={authDestination} /> : <AuthPage key="signup" signup onAuth={signIn} />} />
         {requester ? (
@@ -93,20 +94,11 @@ export function App() {
       {['/tickets/*', '/search', '/team', '/analytics', '/admin/*'].map(path => (
         <Route key={path} path={path} element={<LegacyStaffRedirect />} />
       ))}
-      {staff ? (
-        <Route path="/app" element={<Shell session={staff} onSignOut={signOut} onSessionChange={signIn} />}>
-          <Route path="search" element={<SearchPage session={staff} />} />
-          <Route path="analytics" element={staff.user.role === 'ADMIN' ? <AnalyticsPage session={staff} /> : <Navigate replace to="/app/tickets" />} />
-          <Route path="admin/evaluation" element={staff.user.role === 'ADMIN' ? <EvaluationPage session={staff} /> : <Navigate replace to="/app/tickets" />} />
-          <Route path="admin/demo" element={staff.user.role === 'ADMIN' ? <DemoPage session={staff} /> : <Navigate replace to="/app/tickets" />} />
-          <Route path="team" element={staff.user.role === 'AGENT' ? <Navigate replace to="/app/tickets" /> : <TeamPage session={staff} />} />
-          <Route path="tickets" element={<QueuePage session={staff} />} />
-          <Route path="tickets/new" element={<Suspense fallback={<p role="status">Loading form…</p>}><TicketFormPage session={staff} /></Suspense>} />
-          <Route path="tickets/:id" element={<TicketDetailPage session={staff} />} />
-          <Route path="tickets/:id/edit" element={<Suspense fallback={<p role="status">Loading form…</p>}><TicketFormPage session={staff} /></Suspense>} />
-          <Route path="*" element={<Navigate replace to="/app/tickets" />} />
-        </Route>
-      ) : <Route path="/app/*" element={requester ? <Navigate replace to={customerHome} /> : <SignInRedirect />} />}
+      <Route path="/app/*" element={staff ? (
+        <Suspense fallback={<p role="status">Loading workspace…</p>}>
+          <StaffWorkspace session={staff} onSignOut={signOut} onSessionChange={signIn} />
+        </Suspense>
+      ) : requester ? <Navigate replace to={customerHome} /> : <SignInRedirect />} />
       <Route path="*" element={<Navigate replace to="/" />} />
     </Routes>
   )
