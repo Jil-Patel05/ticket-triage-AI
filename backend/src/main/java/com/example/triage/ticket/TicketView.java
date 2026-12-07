@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.List;
 
 record TicketView(long id, String title, String description, String requesterName, String requesterEmail,
+                  Long requesterId, boolean customerReplyPending,
                   Ticket.Status status, Category category, Ticket.Priority priority, boolean isUrgent,
                   Team team, Assignee assignee, String routingSource, String resolutionNotes,
                   String triageError, boolean isLabeled, Long duplicateOfId, String aiSummary, Double confidence,
@@ -16,5 +17,6 @@ record TicketView(long id, String title, String description, String requesterNam
     record Page(List<TicketView> items, int page, int size, long totalElements, int totalPages) {}
 
     record Detail(TicketView ticket, Predictions.Prediction prediction, List<Similar> similar,
-                  List<Resolution> suggestedResolutions, List<Predictions.Feedback> feedback) {}
+                  List<Resolution> suggestedResolutions, List<Predictions.Feedback> feedback, Requester requester) {}
+    record Requester(long id, String fullName, String email, long openRequests) {}
 }

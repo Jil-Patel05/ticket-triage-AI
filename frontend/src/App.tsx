@@ -4,13 +4,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Session, type User } from './api'
 import { AuthPage } from './areas/site/AuthPage'
 import { customerHome, LegacyStaffRedirect, SignInRedirect, signedInDestination } from './areas/site/navigation'
-import { SiteLayout, MyRequests, RaiseRequest } from './areas/site/SiteLayout'
+import { SiteLayout } from './areas/site/SiteLayout'
 import { HomePage } from './areas/site/HomePage'
 import { HelpPage } from './areas/site/HelpPage'
 import { ContactPage } from './areas/site/ContactPage'
 import { AccountPage } from './areas/portal/AccountPage'
+import { MyRequestsPage } from './areas/portal/MyRequestsPage'
+import { RaiseRequestPage } from './areas/portal/RaiseRequestPage'
 
 const HelpArticlePage = lazy(() => import('./areas/site/HelpArticlePage'))
+const RequestDetailPage = lazy(() => import('./areas/portal/RequestDetailPage'))
 const StaffWorkspace = lazy(() => import('./areas/app/StaffWorkspace'))
 
 const storageKey = 'ticket-triage-session'
@@ -83,8 +86,11 @@ export function App() {
         <Route path="/signup" element={session ? <Navigate replace to={authDestination} /> : <AuthPage key="signup" signup onAuth={signIn} />} />
         {requester ? (
           <Route path="/portal">
-            <Route index element={<MyRequests />} />
-            <Route path="new" element={<RaiseRequest />} />
+            <Route index element={<MyRequestsPage session={requester} />} />
+            <Route path="new" element={<RaiseRequestPage session={requester} />} />
+            <Route path="requests/:id" element={<Suspense fallback={<p role="status">Loading your request…</p>}>
+              <RequestDetailPage session={requester} />
+            </Suspense>} />
             <Route path="account" element={<AccountPage session={requester} onProfileChange={signIn} onSignOut={signOut} />} />
             <Route path="*" element={<Navigate replace to={customerHome} />} />
           </Route>

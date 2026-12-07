@@ -6,15 +6,22 @@ import { api, type StaffSession, type TicketDetail } from '../api'
 import { similarityLabel, StatusBadge, TicketTime } from '../components/TicketLabels'
 import { TriagePanel, type TicketAction } from '../components/TriagePanel'
 import { ignoreLetterShortcut } from '../shortcuts'
+import { StaffConversation } from '../areas/app/StaffConversation'
 
 export function TicketDetailPage({ session }: { session: StaffSession }) {
   const { id } = useParams()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [notes, setNotes] = useState('')
+  const [customerMessage, setCustomerMessage] = useState('')
+  const [tab, setTab] = useState<'overview' | 'conversation'>('overview')
   const [undoUntil, setUndoUntil] = useState(0)
   const panel = useRef<HTMLElement>(null)
   const notesField = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { setNotes(''); setConfirmDelete(false); setUndoUntil(0) }, [id])
+  const resolveDialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    setNotes(''); setCustomerMessage(''); setConfirmDelete(false); setUndoUntil(0); setTab('overview')
+    resolveDialog.current?.close()
+  }, [id])
   useEffect(() => {
     if (!undoUntil) return
     const timer = window.setTimeout(() => setUndoUntil(0), Math.max(0, undoUntil - Date.now()))
@@ -53,11 +60,13 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
     },
     onSuccess: async (_, { path }) => {
       setUndoUntil(path === 'accept' ? Date.now() + 5000 : 0)
+      if (path === 'resolve') resolveDialog.current?.close()
       await Promise.all([
         client.invalidateQueries({ queryKey: ['ticket', id] }),
         client.invalidateQueries({ queryKey: ['tickets'] }),
         client.invalidateQueries({ queryKey: ['members'] }),
         client.invalidateQueries({ queryKey: ['incidents'] }),
+        client.invalidateQueries({ queryKey: ['staff-conversation', id] }),
       ])
     },
   })
@@ -67,9 +76,17 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
   const user = session.user
   const sameTeam = user.teamId === ticket?.team?.id
   const admin = user.role === 'ADMIN'
-  const canResolve = ticket && ['ROUTED','IN_PROGRESS'].includes(ticket.status) &&
+  const canResolve = ticket && ['ROUTED','IN_PROGRESS','WAITING_ON_CUSTOMER'].includes(ticket.status) &&
     (admin || ticket.assignee?.id === user.id || (sameTeam && (!ticket.assignee || user.role === 'TEAM_LEAD')))
-  const canMarkDuplicate = ticket && !['RESOLVED','DUPLICATE'].includes(ticket.status) && (admin || sameTeam || !ticket.team)
+  const canMarkDuplicate = ticket && !['RESOLVED','CLOSED','CANCELLED','DUPLICATE'].includes(ticket.status) && (admin || sameTeam || !ticket.team)
+
+  function openResolve(suggestedNotes?: string) {
+    if (!customerMessage && result?.prediction?.suggestedReply) setCustomerMessage(result.prediction.suggestedReply.slice(0, 5000))
+    if (suggestedNotes) setNotes(suggestedNotes.slice(0, 5000))
+    update.reset()
+    resolveDialog.current?.showModal()
+    if (suggestedNotes) notesField.current?.focus()
+  }
 
   return (
     <>
@@ -81,12 +98,41 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
         </div> : ticket && result && (
           <>
             <div className="detail-heading">
-              <div><span className="ticket-id">#{ticket.id}</span><h1>{ticket.title}</h1></div>
+              <div>
+                <div className="detail-meta"><span className="ticket-id">#{ticket.id}</span>
+                  <span aria-live="polite"><StatusBadge status={ticket.status} /></span></div>
+                <h1>{ticket.title}</h1>
+              </div>
               <div className="button-row">
-                {ticket.status === 'NEW' && <Link className="button" to={`/app/tickets/${id}/edit`}><Pencil size={16} aria-hidden="true" />Edit ticket</Link>}
-                {ticket.status === 'NEW' && session.user.role === 'ADMIN' &&
+                {canResolve && <button className="button primary" type="button" disabled={update.isPending}
+                  onClick={() => openResolve()}>Resolve ticket</button>}
+                {ticket.status === 'NEW' && !ticket.requesterId && <Link className="button" to={`/app/tickets/${id}/edit`}><Pencil size={16} aria-hidden="true" />Edit ticket</Link>}
+                {ticket.status === 'NEW' && !ticket.requesterId && session.user.role === 'ADMIN' &&
                   <button className="button danger" type="button" onClick={() => setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true" />Delete ticket</button>}
               </div>
+            </div>
+            {result.requester && <section className="queue-panel detail-panel staff-requester" aria-labelledby="requester-title">
+              <div>
+                <h2 id="requester-title">Requester</h2>
+                <strong>{result.requester.fullName}</strong> <span>{result.requester.email}</span>
+              </div>
+              <div>
+                <p>{result.requester.openRequests} {result.requester.openRequests === 1 ? 'open request' : 'open requests'}</p>
+                <Link className="text-link" to={`/app/tickets?requesterId=${result.requester.id}`}>View their requests</Link>
+              </div>
+            </section>}
+            <div className="button-row staff-detail-tabs" role="tablist" aria-label="Ticket detail">
+              {(['overview', 'conversation'] as const).map(item => <button key={item} className="button" id={`staff-tab-${item}`}
+                type="button" role="tab" aria-selected={tab === item} aria-controls={`staff-panel-${item}`}
+                tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)}
+                onKeyDown={event => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+                  event.preventDefault()
+                  const next = event.key === 'Home' ? 'overview' : event.key === 'End' ? 'conversation' :
+                    item === 'overview' ? 'conversation' : 'overview'
+                  setTab(next)
+                  document.getElementById(`staff-tab-${next}`)?.focus()
+                }}>{item === 'overview' ? 'Overview' : 'Conversation'}</button>)}
             </div>
             {confirmDelete && (
               <div className="delete-confirmation" role="alert">
@@ -102,26 +148,18 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
               <span role="status">{update.data}</span>
               {undoUntil > 0 && <button className="button" type="button" onClick={() => action('accept/undo','Acceptance undone')}>Undo</button>}
             </div>}
-            {update.error && <p className="workflow-notice error-text" role="alert">{update.error.message}</p>}
+            {update.error && update.variables?.path !== 'resolve' && <p className="workflow-notice error-text" role="alert">{update.error.message}</p>}
             <div className="detail-grid">
-              <div className="detail-main">
+              <div className="detail-main" role="tabpanel" id="staff-panel-overview" aria-labelledby="staff-tab-overview" hidden={tab !== 'overview'}>
                 <section className="queue-panel detail-panel" aria-labelledby="ticket-description">
-                  <div className="detail-meta"><span aria-live="polite"><StatusBadge status={ticket.status} /></span><TicketTime value={ticket.createdAt} detailed /></div>
+                  <div className="detail-meta"><TicketTime value={ticket.createdAt} detailed /></div>
                   <h2 id="ticket-description">Description</h2>
                   <p className="ticket-body">{ticket.description}</p>
-                  {ticket.requesterName && <dl className="detail-facts"><div><dt>Requester</dt><dd>{ticket.requesterName}</dd></div>{ticket.requesterEmail && <div><dt>Email</dt><dd>{ticket.requesterEmail}</dd></div>}</dl>}
+                  {!result.requester && ticket.requesterName && <dl className="detail-facts"><div><dt>Requester</dt><dd>{ticket.requesterName}</dd></div>{ticket.requesterEmail && <div><dt>Email</dt><dd>{ticket.requesterEmail}</dd></div>}</dl>}
                 </section>
                 {ticket.resolutionNotes && <section className="queue-panel detail-panel" aria-labelledby="ticket-resolution"><h2 id="ticket-resolution">Resolution</h2><p className="ticket-body">{ticket.resolutionNotes}</p></section>}
                 {ticket.duplicateOfId && <section className="queue-panel detail-panel">
                   <Link className="text-link" to={`/app/tickets/${ticket.duplicateOfId}`}>Original ticket #{ticket.duplicateOfId}</Link>
-                </section>}
-                {canResolve && <section className="queue-panel detail-panel" aria-labelledby="resolve-heading">
-                  <h2 id="resolve-heading">Resolution</h2>
-                  <form className="form-stack" onSubmit={event => { event.preventDefault(); action('resolve','Ticket resolved',{resolutionNotes:notes.trim()}) }}>
-                    <label className="field">Resolution notes<textarea className="control" ref={notesField} value={notes}
-                      required maxLength={5000} onChange={event => setNotes(event.target.value)} /></label>
-                    <div><button className="button primary" type="submit" disabled={update.isPending || !notes.trim()}>Resolve ticket</button></div>
-                  </form>
                 </section>}
                 <section className="queue-panel detail-panel" aria-labelledby="ticket-similar">
                   <h2 id="ticket-similar">Similar tickets</h2>
@@ -156,6 +194,10 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
                   </li>)}</ul>
                 </section>}
               </div>
+              <div className="detail-main" role="tabpanel" id="staff-panel-conversation" aria-labelledby="staff-tab-conversation"
+                hidden={tab !== 'conversation'}>
+                {tab === 'conversation' && <StaffConversation key={id} session={session} ticket={ticket} />}
+              </div>
               <aside className="detail-side" ref={panel}>
                 <TriagePanel key={`${ticket.id}-${ticket.updatedAt}`} ticket={ticket} prediction={result.prediction}
                   session={session} action={action} busy={update.isPending} />
@@ -170,10 +212,7 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
                             <span className="score-chip">{similarityLabel(resolution.score)}</span>
                           </div>
                           <p>{resolution.notes}</p>
-                          {canResolve && <button className="button" type="button" onClick={() => {
-                            setNotes(resolution.notes)
-                            notesField.current?.focus()
-                          }}>Use this</button>}
+                          {canResolve && <button className="button" type="button" onClick={() => openResolve(resolution.notes)}>Use this</button>}
                         </li>
                       ))}
                     </ul>
@@ -181,6 +220,29 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
                 )}
               </aside>
             </div>
+            <dialog className="queue-panel detail-panel staff-resolution-dialog" ref={resolveDialog} aria-labelledby="resolve-heading"
+              onCancel={event => { if (update.isPending) event.preventDefault() }}>
+              <h2 id="resolve-heading">Resolve ticket</h2>
+              <form className="form-stack" onSubmit={event => {
+                event.preventDefault()
+                if (!update.isPending && customerMessage.trim()) {
+                  action('resolve', 'Ticket resolved', { customerMessage: customerMessage.trim(), resolutionNotes: notes.trim() })
+                }
+              }}>
+                <label className="field">Message to customer<textarea className="control" value={customerMessage}
+                  autoFocus required maxLength={5000} rows={4} readOnly={update.isPending}
+                  onChange={event => setCustomerMessage(event.target.value)} /></label>
+                <label className="field">Internal resolution notes<textarea className="control" ref={notesField} value={notes}
+                  maxLength={5000} rows={4} readOnly={update.isPending} onChange={event => setNotes(event.target.value)} /></label>
+                {update.error && update.variables?.path === 'resolve' && <p className="error-text" role="alert">{update.error.message}</p>}
+                <div className="button-row">
+                  <button className="button" type="button" disabled={update.isPending} onClick={() => resolveDialog.current?.close()}>Cancel</button>
+                  <button className="button primary" type="submit" disabled={update.isPending || !customerMessage.trim()}>
+                    {update.isPending ? 'Resolving…' : 'Resolve and send'}
+                  </button>
+                </div>
+              </form>
+            </dialog>
           </>
         )}
     </>

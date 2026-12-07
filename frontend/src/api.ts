@@ -16,6 +16,7 @@ export type StaffSession = { token: string; user: StaffUser }
 export type TicketInput = { title: string; description: string; requesterName: string; requesterEmail: string }
 export type Ticket = Omit<TicketInput, 'requesterName' | 'requesterEmail'> & {
   id: number; requesterName: string | null; requesterEmail: string | null
+  requesterId: number | null; customerReplyPending: boolean
   status: Status; category: Category | null; priority: Priority | null; isUrgent: boolean
   team: Team | null; assignee: Pick<Member, 'id' | 'fullName'> | null; routingSource: 'AI' | 'HUMAN' | null
   createdAt: string; updatedAt: string; resolvedAt: string | null; resolutionNotes: string | null
@@ -33,11 +34,16 @@ export type Prediction = {
   id: number; categoryId: number; category: { code: string; confidence: number }; teamId: number; suggestedTeam: string
   knn: { code: string; confidence: number; neighbours: Neighbor[] } | null; llm: { code: string } | null
   priority: Priority; isUrgent: boolean; urgencyReasons: string[]; sentiment: string; summary: string
+  suggestedReply: string | null
   possibleIncident: boolean; models: { embedding: string; llm: string | null }; latencyMs: number; fallback: boolean; strategy: string
 }
 export type Feedback = { id: number; field: string; aiValue: string | null; humanValue: string; accepted: boolean; agent: string; createdAt: string }
 export type Incident = { anchorId: number; ticketIds: number[]; windowMinutes: number }
-export type TicketDetail = { ticket: Ticket; prediction: Prediction | null; similar: SimilarTicket[]; suggestedResolutions: SuggestedResolution[]; feedback: Feedback[] }
+export type TicketRequester = { id: number; fullName: string; email: string; openRequests: number }
+export type TicketDetail = {
+  ticket: Ticket; prediction: Prediction | null; similar: SimilarTicket[]
+  suggestedResolutions: SuggestedResolution[]; feedback: Feedback[]; requester: TicketRequester | null
+}
 export type TicketPage = { items: Ticket[]; page: number; size: number; totalElements: number; totalPages: number }
 
 export class ApiError extends Error {
@@ -46,10 +52,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: { token?: string; method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function api<T>(path: string, options: {
+  token?: string; method?: string; body?: unknown; signal?: AbortSignal; idempotencyKey?: string
+} = {}): Promise<T> {
   const headers = new Headers({ Accept: 'application/json, application/problem+json' })
   if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
   if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   const response = await fetch(`/api${path}`, {
     method: options.method, headers, signal: options.signal,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

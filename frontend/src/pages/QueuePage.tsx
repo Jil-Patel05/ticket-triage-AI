@@ -49,7 +49,9 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
         <span className="ticket-preview">{ticket.status === 'TRIAGING' ? 'Triaging…' : ticket.aiSummary ?? ticket.description}</span>
         <span className="sr-only" aria-live="polite">{announcement && `Ticket #${ticket.id}. ${announcement}.`}</span>
       </td>
-      <td><StatusBadge status={ticket.status} />{ticket.confidence !== null && ticket.confidence !== undefined && <span className="ticket-confidence">{Math.round(ticket.confidence * 100)}% confidence</span>}</td>
+      <td><StatusBadge status={ticket.status} />
+        {ticket.customerReplyPending && <span className="chip customer-replied">Customer replied</span>}
+        {ticket.confidence !== null && ticket.confidence !== undefined && <span className="ticket-confidence">{Math.round(ticket.confidence * 100)}% confidence</span>}</td>
       <td><CategoryBadge category={ticket.category} /></td>
       <td><PriorityBadge priority={ticket.priority} urgent={ticket.isUrgent} /></td>
       <td className="team-cell">{ticket.team?.name ?? <span className="unassigned">Unrouted</span>}</td>
@@ -72,7 +74,7 @@ export function QueuePage({ session }: { session: StaffSession }) {
   const queryText = params.get('q') ?? ''
   const [search, setSearch] = useState(queryText)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const activeFilters = ['categoryId', 'priority', 'teamId', 'assignee', 'status'].filter(key => params.get(key)).length
+  const activeFilters = ['categoryId', 'priority', 'teamId', 'assignee', 'status', 'customerReplied', 'requesterId'].filter(key => params.get(key)).length
   const table = useRef<HTMLTableElement>(null)
   const client = useQueryClient()
   const [notice, setNotice] = useState<{ id: number; text: string; undo: boolean } | null>(null)
@@ -232,8 +234,12 @@ export function QueuePage({ session }: { session: StaffSession }) {
             <Filter label="Sort" value={filters.get('sort') ?? 'createdAt,desc'} onChange={(e) => update({ sort: e.target.value })}>
               <option value="createdAt,desc">Newest first</option><option value="createdAt,asc">Oldest first</option><option value="title,asc">Title A–Z</option>
             </Filter>
+            <label className="filter-field staff-wait"><input type="checkbox" checked={filters.get('customerReplied') === 'true'}
+              onChange={event => update({ customerReplied: event.target.checked ? 'true' : '' })} />Customer replied</label>
           </div>
         </div>
+        {filters.has('requesterId') && <div className="workflow-notice button-row"><span>Requests from this requester</span>
+          <button className="button" type="button" onClick={() => update({ requesterId: '' })}>Clear requester filter</button></div>}
         {referencesFailed && <div className="reference-error" role="alert">Some filter options could not load. <button className="text-link" type="button" onClick={() => { void categories.refetch(); void teams.refetch(); if (teamId) void members.refetch() }}>Try again</button></div>}
         {queue.isPending ? (
           <div className="queue-loading" role="status"><span className="sr-only">Loading tickets</span>{Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}</div>

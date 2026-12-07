@@ -71,7 +71,7 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
           </nav>
         </div>
       </header>
-      <main id="customer-main" className="customer-container customer-main" tabIndex={-1}>
+      <main id="customer-main" className="customer-container customer-main" data-portal={portal} tabIndex={-1}>
         {portal && requester && <ServiceNotices />}
         <Outlet />
       </main>
@@ -107,29 +107,4 @@ export function usePageMetadata(title: string, description: string) {
       if (previousDescription != null) meta?.setAttribute('content', previousDescription)
     }
   }, [title, description])
-}
-
-export function MyRequests() {
-  usePageMetadata('My requests', 'Follow your AcmeCloud support requests.')
-  return (
-    <>
-      <h1>My requests</h1>
-      <section className="customer-card customer-empty">
-        <p>No requests yet. When you raise one, you can follow it here.</p>
-      </section>
-    </>
-  )
-}
-
-export function RaiseRequest() {
-  usePageMetadata('Raise a request', 'Raise a request with AcmeCloud Support.')
-  return (
-    <>
-      <h1>Raise a request</h1>
-      <section className="customer-card">
-        <p>Request submission is coming soon.</p>
-        <Link to="/portal">Back to my requests</Link>
-      </section>
-    </>
-  )
 }

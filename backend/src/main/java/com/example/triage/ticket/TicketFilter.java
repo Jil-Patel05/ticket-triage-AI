@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 record TicketFilter(Ticket.Status status, Short categoryId, Ticket.Priority priority, Boolean urgent, Short teamId,
                     String assignee, @Size(max = 200) String q, @Min(0) @Max(1000000) Integer page,
-                    @Min(1) @Max(100) Integer size, String sort, Long incidentId) {
+                    @Min(1) @Max(100) Integer size, String sort, Long incidentId, Boolean customerReplied, Long requesterId) {
     private static final Set<String> SORT_FIELDS = Set.of("createdAt", "updatedAt", "title", "priority", "id");
 
     PageRequest paging() {
@@ -44,6 +44,8 @@ record TicketFilter(Ticket.Status status, Short categoryId, Ticket.Priority prio
             if (priority != null) filters.add(builder.equal(root.get("priority"), priority));
             if (urgent != null) filters.add(builder.equal(root.get("isUrgent"), urgent));
             if (teamId != null) filters.add(builder.equal(root.get("teamId"), teamId));
+            if (customerReplied != null) filters.add(builder.equal(root.get("customerReplyPending"), customerReplied));
+            if (requesterId != null) filters.add(builder.equal(root.get("requesterId"), requesterId));
             if ("unassigned".equals(assignee)) filters.add(builder.isNull(root.get("assigneeId")));
             if (assigneeId != null) filters.add(builder.equal(root.get("assigneeId"), assigneeId));
             if (!search.isEmpty()) {

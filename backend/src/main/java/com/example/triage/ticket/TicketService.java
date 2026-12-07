@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,9 +33,11 @@ class TicketService {
     private final ApplicationEventPublisher events;
     private final Predictions predictions;
     private final Incidents incidents;
+    private final JdbcClient jdbc;
 
     TicketService(TicketRepository tickets, TeamDirectory directory, EmbeddingIndex index,
-                  TicketSearch search, ApplicationEventPublisher events, Predictions predictions, Incidents incidents) {
+                  TicketSearch search, ApplicationEventPublisher events, Predictions predictions, Incidents incidents,
+                  JdbcClient jdbc) {
         this.tickets = tickets;
         this.directory = directory;
         this.index = index;
@@ -42,6 +45,7 @@ class TicketService {
         this.events = events;
         this.predictions = predictions;
         this.incidents = incidents;
+        this.jdbc = jdbc;
     }
 
     @Transactional
@@ -66,7 +70,7 @@ class TicketService {
         var prediction = ticket.status == Ticket.Status.NEW || ticket.status == Ticket.Status.TRIAGING
                 ? null : predictions.latest(id).orElse(null);
         return new TicketView.Detail(views(List.of(ticket)).getFirst(), prediction,
-                search.similar(id), search.resolutions(id), predictions.feedback(id));
+                search.similar(id), search.resolutions(id), predictions.feedback(id), requester(ticket.requesterId));
     }
 
     @Transactional
@@ -105,7 +109,20 @@ class TicketService {
         if (ticket.status != Ticket.Status.NEW) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only new tickets can be edited or deleted.");
         }
+        if (ticket.requesterId != null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Requests submitted through the portal cannot be edited or deleted.");
+        }
         return ticket;
+    }
+
+    private TicketView.Requester requester(Long id) {
+        if (id == null) return null;
+        return jdbc.sql("""
+                SELECT u.id, u.full_name, u.email,
+                    (SELECT count(*) FROM tickets t WHERE t.requester_id = u.id
+                        AND t.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')) AS open_requests
+                FROM users u WHERE u.id = :id
+                """).param("id", id).query(TicketView.Requester.class).optional().orElse(null);
     }
 
     private List<TicketView> views(List<Ticket> rows) {
@@ -123,7 +140,8 @@ class TicketService {
         return rows.stream().map(ticket -> {
             var summary = summaries.get(ticket.id);
             return new TicketView(ticket.id, ticket.title, ticket.description,
-                ticket.requesterName, ticket.requesterEmail, ticket.status, categories.get(ticket.categoryId),
+                ticket.requesterName, ticket.requesterEmail, ticket.requesterId, ticket.customerReplyPending,
+                ticket.status, categories.get(ticket.categoryId),
                 ticket.priority, ticket.isUrgent, teams.get(ticket.teamId), assignees.get(ticket.assigneeId),
                 ticket.routingSource, ticket.resolutionNotes, ticket.triageError, ticket.isLabeled, ticket.duplicateOfId,
                 summary == null ? null : summary.summary(), summary == null ? null : summary.confidence(),
