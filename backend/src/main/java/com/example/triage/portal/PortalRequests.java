@@ -1,0 +1,232 @@
+package com.example.triage.portal;
+
+import com.example.triage.auth.SignedInUser;
+import com.example.triage.comment.ConversationStore;
+import com.example.triage.comment.ConversationStore.Visibility;
+import com.example.triage.messaging.TriageRequested;
+import com.example.triage.portal.PortalRequestView.*;
+import java.sql.Types;
+import java.time.OffsetDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@Profile("api")
+class PortalRequests {
+    private static final String OPEN = "t.status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')";
+    private static final String WAITING = "t.status = 'WAITING_ON_CUSTOMER'";
+    private static final String RESOLVED = "t.status IN ('RESOLVED', 'CLOSED')";
+    private static final List<CustomerStatus> STEPS = List.of(
+            CustomerStatus.RECEIVED, CustomerStatus.WITH_TEAM, CustomerStatus.IN_PROGRESS, CustomerStatus.RESOLVED);
+    private static final String PUBLIC_ACTIVITY = """
+            FROM ticket_events e
+            JOIN tickets owner ON owner.id = e.ticket_id AND owner.requester_id = :requester
+            LEFT JOIN ticket_comments c ON c.id = (e.data->>'commentId')::bigint
+                AND c.ticket_id = e.ticket_id AND c.visibility = 'PUBLIC'
+            LEFT JOIN users u ON u.id = c.author_id
+            WHERE e.ticket_id = :id AND e.customer_visible
+                AND (e.type IN ('CREATED', 'STATUS_CHANGED', 'RESOLVED', 'CANCELLED', 'CLOSED', 'REOPENED')
+                    OR (e.type = 'COMMENT_ADDED' AND c.id IS NOT NULL))
+            """;
+    private final JdbcClient jdbc;
+    private final ConversationStore conversation;
+    private final ApplicationEventPublisher events;
+
+    PortalRequests(JdbcClient jdbc, ConversationStore conversation, ApplicationEventPublisher events) {
+        this.jdbc = jdbc;
+        this.conversation = conversation;
+        this.events = events;
+    }
+
+    @Transactional
+    Receipt create(SignedInUser user, String title, String description, Impact impact, UUID submissionKey) {
+        var inserted = jdbc.sql("""
+                INSERT INTO tickets (title, description, requester_id, requester_name, requester_email, impact, submission_key)
+                VALUES (:title, :description, :owner, :name, :email, :impact, :key)
+                ON CONFLICT ON CONSTRAINT tickets_requester_submission_key DO NOTHING
+                RETURNING id AS ticket_id, triage_run AS run
+                """).param("title", title.strip()).param("description", description.strip())
+                .param("owner", user.id()).param("name", user.fullName()).param("email", user.email())
+                .param("impact", impact == null ? null : impact.name(), Types.VARCHAR)
+                .param("key", submissionKey, Types.OTHER).query(TriageRequested.class).optional();
+        if (inserted.isPresent()) {
+            var request = inserted.get();
+            events.publishEvent(request);
+            return new Receipt(request.ticketId());
+        }
+        return new Receipt(jdbc.sql("SELECT id FROM tickets WHERE requester_id = :owner AND submission_key = :key")
+                .param("owner", user.id()).param("key", submissionKey).query(Long.class).single());
+    }
+
+    Counts counts(long requester) {
+        return jdbc.sql("""
+                SELECT count(*) FILTER (WHERE %s) AS open, count(*) FILTER (WHERE %s) AS waiting,
+                       count(*) FILTER (WHERE %s) AS resolved, count(*) AS all_count
+                FROM tickets t WHERE t.requester_id = :requester
+                """.formatted(OPEN, WAITING, RESOLVED)).param("requester", requester)
+                .query((row, number) -> new Counts(row.getLong(1), row.getLong(2), row.getLong(3), row.getLong(4))).single();
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    Page list(long requester, Tab tab, String search, boolean oldest, int page, int size) {
+        String where = """
+                WHERE t.requester_id = :requester AND %s
+                    AND (:query = '' OR lower(t.title) LIKE :pattern ESCAPE '!' OR t.id::text = :number)
+                """.formatted(tab.filter);
+        String query = search.strip().toLowerCase(Locale.ROOT);
+        String pattern = "%" + literal(query) + "%";
+        String number = query.startsWith("#") ? query.substring(1) : query;
+        long total = filters("SELECT count(*) FROM tickets t " + where, requester, query, pattern, number)
+                .query(Long.class).single();
+        String order = (tab == Tab.OPEN ? "(t.status = 'WAITING_ON_CUSTOMER') DESC, " : "") +
+                (oldest ? "t.last_public_activity_at, t.id" : "t.last_public_activity_at DESC, t.id DESC");
+        var items = filters("""
+                SELECT t.id, t.title, t.last_public_activity_at AS updated_at, customer_ticket_status(t.status) AS code,
+                       last_activity.type, last_activity.author, last_activity.code AS activity_code
+                FROM tickets t
+                LEFT JOIN LATERAL (
+                    SELECT e.type, CASE WHEN u.role = 'REQUESTER' THEN 'You'
+                                         ELSE regexp_replace(u.full_name, '[[:space:]].*', '') END AS author,
+                           customer_ticket_status(e.data->>'to') AS code
+                    FROM ticket_events e
+                    LEFT JOIN ticket_comments c ON c.id = (e.data->>'commentId')::bigint
+                        AND c.ticket_id = e.ticket_id AND c.visibility = 'PUBLIC'
+                    LEFT JOIN users u ON u.id = c.author_id
+                    WHERE e.ticket_id = t.id AND e.customer_visible
+                        AND (e.type IN ('CREATED', 'STATUS_CHANGED', 'RESOLVED', 'CANCELLED', 'CLOSED', 'REOPENED')
+                            OR (e.type = 'COMMENT_ADDED' AND c.id IS NOT NULL))
+                    ORDER BY e.created_at DESC, e.id DESC LIMIT 1
+                ) last_activity ON true
+                """ + where + " ORDER BY " + order + " LIMIT :size OFFSET :offset", requester, query, pattern, number)
+                .param("size", size).param("offset", (long) page * size)
+                .query((row, index) -> new Item(row.getLong("id"), row.getString("title"),
+                        CustomerStatus.valueOf(row.getString("code")).view(),
+                        row.getObject("updated_at", OffsetDateTime.class),
+                        activityLabel(row.getString("type"), row.getString("author"), row.getString("activity_code")))).list();
+        return new Page(items, page, size, total, (int) Math.ceil((double) total / size));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    PortalRequestView detail(long requester, long id) {
+        var ticket = jdbc.sql("""
+                SELECT t.id, t.title, t.description, t.impact, customer_ticket_status(t.status) AS status,
+                       t.created_at, t.last_public_activity_at AS updated_at,
+                       regexp_replace(u.full_name, '[[:space:]].*', '') AS handled_by
+                FROM tickets t LEFT JOIN users u ON u.id = t.assignee_id
+                WHERE t.id = :id AND t.requester_id = :requester
+                """).param("id", id).param("requester", requester).query(OwnedRequest.class).optional()
+                .orElseThrow(PortalRequests::missing);
+        var events = jdbc.sql("""
+                SELECT e.type, e.created_at AS at, customer_ticket_status(e.data->>'to') AS status,
+                       CASE WHEN u.role = 'REQUESTER' THEN 'You'
+                            ELSE regexp_replace(u.full_name, '[[:space:]].*', '') END AS author,
+                       CASE WHEN u.role = 'REQUESTER' THEN 'REQUESTER' WHEN u.id IS NOT NULL THEN 'SUPPORT' END AS role, c.body
+                """ + PUBLIC_ACTIVITY + " ORDER BY e.created_at, e.id").param("id", id).param("requester", requester)
+                .query(PublicEvent.class).list();
+        return new PortalRequestView(ticket.id(), ticket.title(), ticket.description(), ticket.impact(),
+                ticket.status().view(), tracker(ticket, events), ticket.createdAt(), ticket.updatedAt(), ticket.handledBy(),
+                open(ticket.status()) ? List.of(Action.COMMENT, Action.CANCEL) : List.of(),
+                events.stream().map(PublicEvent::view).toList());
+    }
+
+    @Transactional
+    void reply(long requester, long id, String body) {
+        var status = lock(requester, id);
+        requireOpen(status, "Replies are closed for this request.");
+        conversation.add(id, requester, body, Visibility.PUBLIC);
+        conversation.setActor(requester);
+        jdbc.sql("""
+                UPDATE tickets SET customer_reply_pending = true,
+                    status = CASE WHEN status = 'WAITING_ON_CUSTOMER' THEN 'IN_PROGRESS' ELSE status END,
+                    updated_at = CASE WHEN status = 'WAITING_ON_CUSTOMER' THEN now() ELSE updated_at END
+                WHERE id = :id AND requester_id = :requester
+                """).param("id", id).param("requester", requester).update();
+    }
+
+    @Transactional
+    void cancel(long requester, long id) {
+        var status = lock(requester, id);
+        if (status == CustomerStatus.CANCELLED) return;
+        requireOpen(status, "This request can no longer be cancelled.");
+        conversation.setActor(requester);
+        jdbc.sql("""
+                UPDATE tickets SET status = 'CANCELLED', triage_claim = NULL, customer_reply_pending = false, updated_at = now()
+                WHERE id = :id AND requester_id = :requester
+                """).param("id", id).param("requester", requester).update();
+    }
+
+    private CustomerStatus lock(long requester, long id) {
+        return jdbc.sql("""
+                SELECT customer_ticket_status(status) FROM tickets WHERE id = :id AND requester_id = :requester FOR UPDATE
+                """).param("id", id).param("requester", requester)
+                .query(CustomerStatus.class).optional().orElseThrow(PortalRequests::missing);
+    }
+
+    private List<TrackerStep> tracker(OwnedRequest ticket, List<PublicEvent> events) {
+        var current = ticket.status();
+        if (current == CustomerStatus.CANCELLED) return List.of();
+        var reached = new HashMap<Integer, OffsetDateTime>();
+        reached.put(1, ticket.createdAt());
+        for (var event : events) {
+            if (event.status() != null) reached.putIfAbsent(event.status().step, event.at());
+        }
+        return STEPS.stream().map(step -> new TrackerStep(step, step.label,
+                step.step < current.step || current == CustomerStatus.CLOSED ? "done" :
+                        step.step == current.step ? "current" : "upcoming",
+                step.step <= current.step ? reached.get(step.step) : null,
+                step.step == current.step && current == CustomerStatus.WAITING_ON_YOU ? current.label : null)).toList();
+    }
+
+    private JdbcClient.StatementSpec filters(String sql, long requester, String query, String pattern, String number) {
+        return jdbc.sql(sql).param("requester", requester).param("query", query).param("pattern", pattern).param("number", number);
+    }
+
+    private static String literal(String value) {
+        return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private static boolean open(CustomerStatus status) {
+        return status != CustomerStatus.CANCELLED && status != CustomerStatus.CLOSED && status != CustomerStatus.RESOLVED;
+    }
+
+    private static void requireOpen(CustomerStatus status, String message) {
+        if (!open(status)) throw new ResponseStatusException(HttpStatus.CONFLICT, message);
+    }
+
+    private static ResponseStatusException missing() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "We could not find that request. It may belong to another account.");
+    }
+
+    private static String activityLabel(String type, String author, String code) {
+        if ("COMMENT_ADDED".equals(type)) return "You".equals(author) ? "You sent a message" : author + " replied";
+        if ("CREATED".equals(type)) return "Request received";
+        if (code != null) return CustomerStatus.valueOf(code).label;
+        return "Request updated";
+    }
+
+    enum Tab {
+        OPEN(PortalRequests.OPEN), WAITING(PortalRequests.WAITING), RESOLVED(PortalRequests.RESOLVED), ALL("true");
+        final String filter;
+        Tab(String filter) { this.filter = filter; }
+    }
+
+    private record OwnedRequest(long id, String title, String description, Impact impact, CustomerStatus status,
+                                OffsetDateTime createdAt, OffsetDateTime updatedAt, String handledBy) {}
+
+    private record PublicEvent(String type, OffsetDateTime at, CustomerStatus status, String author, String role, String body) {
+        Activity view() {
+            if ("COMMENT_ADDED".equals(type)) return new Activity("COMMENT", at, null, new Author(author, role), body);
+            return new Activity("STATUS", at, activityLabel(type, author, status == null ? null : status.name()), null, null);
+        }
+    }
+}

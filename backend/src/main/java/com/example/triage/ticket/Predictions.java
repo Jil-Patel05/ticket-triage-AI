@@ -44,7 +44,7 @@ class Predictions {
                 row.getString("llm_code") == null ? null : new Llm(row.getString("llm_code")),
                 row.getString("priority"), row.getBoolean("is_urgent"),
                 read(row.getString("urgency_reasons"), new TypeReference<List<String>>() {}),
-                row.getString("sentiment"), row.getString("summary"), row.getBoolean("possible_incident"),
+                row.getString("sentiment"), row.getString("summary"), row.getString("suggested_reply"), row.getBoolean("possible_incident"),
                 new Models(row.getString("embedding_model"), row.getString("llm_model")),
                 row.getInt("latency_ms"), row.getBoolean("llm_fallback_used"), row.getString("strategy"))).optional();
     }
@@ -80,7 +80,7 @@ class Predictions {
     record Summary(long ticketId, String summary, double confidence) {}
     record Prediction(long id, short categoryId, Choice category, short teamId, String suggestedTeam,
                       Knn knn, Llm llm, String priority, boolean isUrgent, List<String> urgencyReasons,
-                      String sentiment, String summary, boolean possibleIncident, Models models,
+                      String sentiment, String summary, String suggestedReply, boolean possibleIncident, Models models,
                       int latencyMs, boolean fallback, String strategy) {}
     record Feedback(long id, String field, String aiValue, String humanValue, boolean accepted, String agent, Instant createdAt) {}
 }

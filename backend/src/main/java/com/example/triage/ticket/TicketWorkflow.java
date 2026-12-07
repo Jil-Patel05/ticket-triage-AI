@@ -1,9 +1,12 @@
 package com.example.triage.ticket;
 
 import com.example.triage.auth.SignedInUser;
+import com.example.triage.comment.ConversationStore;
+import com.example.triage.comment.ConversationStore.Visibility;
 import com.example.triage.messaging.TriageRequested;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,15 +25,17 @@ class TicketWorkflow {
     private final JdbcClient jdbc;
     private final Predictions predictions;
     private final ApplicationEventPublisher events;
+    private final ConversationStore conversation;
 
-    TicketWorkflow(JdbcClient jdbc, Predictions predictions, ApplicationEventPublisher events) {
+    TicketWorkflow(JdbcClient jdbc, Predictions predictions, ApplicationEventPublisher events, ConversationStore conversation) {
         this.jdbc = jdbc;
         this.predictions = predictions;
         this.events = events;
+        this.conversation = conversation;
     }
 
     void retry(long id, SignedInUser user) {
-        var state = lock(id);
+        var state = lock(id, user);
         requireTeam(user, state.teamId());
         requireState("TRIAGE_FAILED".equals(state.status()), "Only failed triage can be run again.");
         int run = jdbc.sql("""
@@ -41,7 +46,7 @@ class TicketWorkflow {
     }
 
     void accept(long id, SignedInUser user, boolean assignToMe) {
-        var state = lock(id);
+        var state = lock(id, user);
         var prediction = predictions.latest(id).orElseThrow(() -> conflict("There are no suggestions to accept."));
         jdbc.sql("""
                 INSERT INTO ticket_accept_undo (ticket_id, agent_id, accepted_at, expires_at, previous)
@@ -56,7 +61,7 @@ class TicketWorkflow {
     }
 
     void undoAccept(long id, SignedInUser user) {
-        lock(id);
+        lock(id, user);
         // An undo belongs to the original agent and only applies if no one has changed the ticket since accepting.
         var acceptedAt = jdbc.sql("""
                 WITH saved AS (
@@ -79,7 +84,7 @@ class TicketWorkflow {
     }
 
     void override(long id, SignedInUser user, short categoryId, String priority, boolean urgent, Short teamId) {
-        var state = lock(id);
+        var state = lock(id, user);
         short mapped = jdbc.sql("SELECT default_team_id FROM categories WHERE id=:id").param("id", categoryId)
                 .query(Short.class).optional().orElseThrow(() -> missing("Category could not be found."));
         confirm(id, user, state, predictions.latest(id).orElse(null), categoryId, priority, urgent,
@@ -117,14 +122,14 @@ class TicketWorkflow {
     }
 
     void claim(long id, SignedInUser user) {
-        var state = lock(id);
+        var state = lock(id, user);
         requireState("ROUTED".equals(state.status()) && state.teamId() != null, "Confirm a team before claiming this ticket.");
         if (!Objects.equals(user.teamId(), state.teamId())) throw forbidden();
         setAssignee(id, user.id());
     }
 
     void assign(long id, SignedInUser user, long assigneeId) {
-        var state = lock(id);
+        var state = lock(id, user);
         requireState(Set.of("ROUTED", "IN_PROGRESS").contains(state.status()) && state.teamId() != null,
                 "Confirm a team before assigning this ticket.");
         requireTeamLead(user, state.teamId());
@@ -141,26 +146,59 @@ class TicketWorkflow {
     }
 
     void release(long id, SignedInUser user) {
-        var state = lock(id);
+        var state = lock(id, user);
         requireState("IN_PROGRESS".equals(state.status()), "This ticket is not assigned.");
         requireAssigneeOrLead(user, state);
         setAssignee(id, null);
     }
 
-    void resolve(long id, SignedInUser user, String notes) {
-        var state = lock(id);
-        requireState(Set.of("ROUTED", "IN_PROGRESS").contains(state.status()), "Confirm the ticket before resolving it.");
+    @Transactional(readOnly = true)
+    List<ConversationStore.StaffEntry> timeline(long id) {
+        if (jdbc.sql("SELECT id FROM tickets WHERE id = :id").param("id", id).query(Long.class).optional().isEmpty()) {
+            throw missing("This ticket could not be found.");
+        }
+        return conversation.staffTimeline(id);
+    }
+
+    void addComment(long id, SignedInUser user, String body, Visibility visibility, boolean waitForCustomer) {
+        var state = lock(id, user);
+        requireTeam(user, state.teamId());
+        if (waitForCustomer) {
+            requireState(visibility == Visibility.PUBLIC && "IN_PROGRESS".equals(state.status()),
+                    "Wait for customer is available with a public reply while the ticket is in progress.");
+        }
+        if (visibility == Visibility.PUBLIC) {
+            requireState(!Set.of("RESOLVED", "CLOSED", "CANCELLED").contains(state.status()),
+                    "Public replies are closed for this ticket.");
+        }
+        conversation.add(id, user.id(), body, visibility);
+        if (visibility == Visibility.PUBLIC) {
+            jdbc.sql("""
+                    UPDATE tickets SET customer_reply_pending = false,
+                        status = CASE WHEN :wait THEN 'WAITING_ON_CUSTOMER' ELSE status END,
+                        updated_at = CASE WHEN :wait THEN now() ELSE updated_at END
+                    WHERE id = :id
+                    """).param("id", id).param("wait", waitForCustomer).update();
+        }
+    }
+
+    void resolve(long id, SignedInUser user, String customerMessage, String notes) {
+        var state = lock(id, user);
+        requireState(Set.of("ROUTED", "IN_PROGRESS", "WAITING_ON_CUSTOMER").contains(state.status()),
+                "Confirm the ticket before resolving it.");
         if (state.assigneeId() == null) requireTeam(user, state.teamId());
         else requireAssigneeOrLead(user, state);
+        conversation.add(id, user.id(), customerMessage, Visibility.PUBLIC);
         jdbc.sql("""
                 UPDATE tickets SET status='RESOLVED',resolution_notes=:notes,resolved_at=now(),
-                    updated_at=now(),is_labeled=true WHERE id=:id
-                """).param("id", id).param("notes", notes.strip()).update();
+                    updated_at=now(),is_labeled=true,customer_reply_pending=false WHERE id=:id
+                """).param("id", id).param("notes", notes == null || notes.isBlank() ? null : notes.strip(), Types.VARCHAR)
+                .update();
     }
 
     void duplicate(long id, SignedInUser user, long otherId) {
         if (id == otherId) throw conflict("A ticket cannot duplicate itself.");
-        var state = lock(id);
+        var state = lock(id, user);
         requireOpen(state);
         requireTeam(user, state.teamId());
         String target = jdbc.sql("SELECT status FROM tickets WHERE id=:id").param("id", otherId).query(String.class)
@@ -178,7 +216,7 @@ class TicketWorkflow {
     }
 
     void dismiss(long id, SignedInUser user, long otherId) {
-        var state = lock(id);
+        var state = lock(id, user);
         requireOpen(state);
         requireTeam(user, state.teamId());
         int updated = jdbc.sql("""
@@ -202,13 +240,14 @@ class TicketWorkflow {
                 .param("user", userId).update();
     }
 
-    private State lock(long id) {
+    private State lock(long id, SignedInUser user) {
+        conversation.setActor(user.id());
         return jdbc.sql("SELECT status,team_id,assignee_id FROM tickets WHERE id=:id FOR UPDATE")
                 .param("id", id).query(State.class).optional().orElseThrow(() -> missing("This ticket could not be found."));
     }
 
     private void requireOpen(State state) {
-        requireState(!Set.of("RESOLVED", "DUPLICATE").contains(state.status()), "This ticket is closed.");
+        requireState(!Set.of("RESOLVED", "CLOSED", "CANCELLED", "DUPLICATE").contains(state.status()), "This ticket is closed.");
     }
 
     private void requireTeam(SignedInUser user, Short team) {

@@ -1,0 +1,12 @@
+.conversation-markdown { overflow-wrap: anywhere; }
+.conversation-markdown > * + *, .conversation-markdown li + li { margin-block-start: 8px; }
+.conversation-markdown ul { list-style: disc; padding-inline-start: 24px; }
+.conversation-markdown ol { list-style: decimal; padding-inline-start: 24px; }
+.conversation-markdown pre, .conversation-markdown code { background: var(--paper, #f7fafb); border-radius: 4px; }
+.conversation-markdown pre { padding: 8px 12px; overflow-x: auto; }
+.conversation-markdown code { padding-inline: 4px; }
+.conversation-markdown pre code { padding: 0; }
+.conversation-markdown blockquote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; }
+.conversation-markdown a { text-decoration: underline; }
+.conversation-markdown table { display: block; overflow-x: auto; }
+.conversation-markdown :is(th, td) { border: 1px solid var(--line); padding: 4px 8px; text-align: left; }

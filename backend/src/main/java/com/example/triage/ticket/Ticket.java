@@ -19,6 +19,8 @@ class Ticket {
     String description;
     String requesterName;
     String requesterEmail;
+    Long requesterId;
+    boolean customerReplyPending;
     @Enumerated(EnumType.STRING)
     Status status;
     Short categoryId;

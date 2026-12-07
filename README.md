@@ -19,7 +19,8 @@ If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT
 | [AcmeCloud Support](http://localhost:3000/) | Browse services, see the request tracker, and look for help. |
 | [Help center](http://localhost:3000/help) | Search 12 articles across five topics, open an article, and vote on whether it helped. |
 | [Contact](http://localhost:3000/contact) | Find support hours and placeholder contact details. |
-| [My requests](http://localhost:3000/portal) | Sign in as a requester to open the portal shell. |
+| [My requests](http://localhost:3000/portal) | Sign in as a requester to search, filter, and follow your support requests. |
+| [Raise a request](http://localhost:3000/portal/new) | Send a request and receive a reference number. |
 | [Account](http://localhost:3000/portal/account) | Change a requester name or password. |
 | [Agent workspace](http://localhost:3000/app/tickets) | Sign in as staff, filter and page through the queue, and open a ticket. |
 | [Ticket search](http://localhost:3000/app/search) | Compare semantic and keyword results for the same query. |
@@ -31,7 +32,11 @@ The public site includes a services section at `/#services`, a help center with 
 
 [Phase 2 home page on desktop](docs/portal-phase-2-home.png) · [Phase 2 help center on a phone](docs/portal-phase-2-help-mobile.png)
 
-Requester registration, sign-in, and account management are available now. The legacy `/submit` URL goes to `/portal/new` through sign-in. Request creation and tracking arrive in Phase 3. Staff can create tickets at `/app/tickets/new`. Existing staff URLs redirect to their equivalents under `/app`. Existing tickets retain an empty requester ID.
+Requesters can submit requests, follow public status changes, reply to support, and cancel open requests. Staff can send public replies, add internal notes, and resolve a request with a message to the customer. Requester activity is scoped to the signed-in account. Attachments, notifications, reopening, and ratings are Phase 4 features.
+
+[Phase 3 My requests on desktop](docs/portal-phase-3-my-requests.png) · [Phase 3 request detail on a phone](docs/portal-phase-3-request-detail-mobile.png)
+
+The legacy `/submit` URL goes to `/portal/new` through sign-in. Staff can create tickets at `/app/tickets/new`. Existing staff URLs redirect to their equivalents under `/app`. Legacy tickets retain an empty requester ID.
 
 [Phase 1 screenshots](docs/portal-phase-1-requests.png) · [Phase 1 mobile account](docs/portal-phase-1-account-mobile.png)
 
@@ -58,7 +63,7 @@ The sign-in page has shortcuts for local requester and staff accounts. Their def
 
 Each team has a lead and two agents. `DEMO_PASSWORD` sets the password for accounts when they are first seeded. Set `DEMO_SIGN_IN=false` to hide the shortcuts. JWTs expire after 12 hours by default (`JWT_EXPIRY_HOURS`). Accounts lock for 15 minutes after five failed sign-ins by default (`LOGIN_MAX_ATTEMPTS`). Set a private `JWT_SECRET` of at least 32 UTF-8 bytes to keep a signing key across API restarts. With the default empty setting, restarting the API requires a fresh sign-in.
 
-The first startup imports 400 labeled sample tickets if the ticket table is empty. A restart preserves existing tickets. The held-out evaluation and demo CSVs are kept in application resources. The queue supports status, category, priority, urgency, team, assignee, title search, sorting and pagination. New tickets can be edited while their status is `NEW`. Only admins can delete new tickets or change category mappings.
+The first startup imports 400 labeled sample tickets if the ticket table is empty. With demo sign-in enabled, the API also adds ten requests across the demo requester accounts. A restart preserves existing tickets and requests. The held-out evaluation and demo CSVs are kept in application resources. The queue supports status, category, priority, urgency, team, assignee, title search, sorting and pagination. Use the **Customer replied** filter to find requests with a reply awaiting staff. Staff-created tickets can be edited while their status is `NEW`. Only admins can delete new staff-created tickets or change category mappings.
 
 ## Embeddings and search
 
@@ -80,8 +85,8 @@ The Docker checks on 6 December 2026 covered interruption after a worker claimed
 
 ## Demo walkthrough
 
-1. Sign in as the Identity agent, open **New ticket**, and create a ticket for a password-reset or sign-in problem.
-2. Open the ticket. Watch its status, then use the evidence strip to open a similar labeled ticket. Switch between semantic and keyword search for the same query.
+1. Sign in as the demo requester and use **Raise a request** to report a sign-in problem. Open **My requests** and follow the tracker and activity.
+2. Sign in as staff in a separate browser window and find the ticket. After triage, confirm its team and assign it. In **Conversation**, add an internal note, then send a public reply with **Wait for customer** checked. Reply from the requester portal and verify that the status returns to **In progress** and the ticket appears under **Customer replied**.
 3. Sign in as the admin, open **Demo**, and send four sample tickets. The first four describe the same dashboard outage. Watch the queue for the incident banner and P1 escalation.
 4. Sign in as `lead.sre@acmecloud.test`, open **Team**, and assign a routed incident ticket. The assigned agent can release it back to the team. Use the account menu to change availability.
 5. As admin, change a predicted category and team. Open **Analytics** to see the feedback reflected in category confusions and team moves. Open **Evaluation** to compare strategies, thresholds, retrieval recall and latency.

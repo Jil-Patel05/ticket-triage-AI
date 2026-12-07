@@ -96,6 +96,7 @@ export function TicketFormPage({ session }: { session: Session }) {
       <section className="queue-panel form-panel">
         {id && detail.isPending ? <p role="status">Loading ticket…</p> :
           detail.isError ? <div role="alert"><p>{detail.error.message}</p><button className="button" type="button" onClick={() => detail.refetch()}>Try again</button></div> :
+          ticket?.requesterId ? <p>The requester’s original submission is preserved in the conversation.</p> :
           ticket && ticket.status !== 'NEW' ? <p>This ticket can be edited while it is new.</p> :
           <TicketForm key={id ?? 'new'} initial={ticket ? { ...ticket, requesterName: ticket.requesterName ?? '', requesterEmail: ticket.requesterEmail ?? '' } : undefined}
             submit={save} buttonText={id ? 'Save changes' : 'Create ticket'} />}
