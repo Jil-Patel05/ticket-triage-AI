@@ -9,6 +9,7 @@ import { api, type Session, type StaffSession, type StaffUser } from '../api'
 import { IndexingProgress } from './IndexingProgress'
 import { SearchPalette } from './SearchPalette'
 import { ignoreLetterShortcut } from '../shortcuts'
+import { NotificationBell } from './NotificationBell'
 
 const adminSections = [
   { label: 'Analytics', icon: BarChart3, path: '/app/analytics' },
@@ -155,6 +156,7 @@ export function Shell({ session, onSignOut, onSessionChange }: {
             <kbd id="command-key">Ctrl K</kbd>
           </button>
           <div className="top-actions">
+            <NotificationBell session={session} />
             <button className="icon-button" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts" onClick={() => help.current?.showModal()}>
               <Keyboard size={18} aria-hidden="true" />
             </button>

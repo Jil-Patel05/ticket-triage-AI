@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import type { Session } from '../api'
 import { api } from '../api'
+import { TicketTime } from '../components/TicketLabels'
 
 type Bucket = { label: string; count: number }
 type Change = { suggested: string; confirmed: string; count: number }
@@ -8,12 +10,19 @@ type Summary = {
   totals: { tickets: number; triaged: number; autoRouted: number; reviewed: number; accepted: number; duplicates: number; averageMs: number }
   categories: Bucket[]; days: Bucket[]; confidence: Bucket[]; confusions: Change[]; teamMoves: Change[]
 }
+type Satisfaction = { count: number; average: number | null; recentLowRatings: Array<{
+  ticketId: number; title: string; rating: number; comment: string | null; createdAt: string
+}> }
 
 export const percent = (value: number) => new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 }).format(value)
 
 export function AnalyticsPage({ session }: { session: Session }) {
   const query = useQuery({ queryKey: ['analytics'], queryFn: () => api<Summary>('/analytics/summary', { token: session.token }), refetchInterval: 30000 })
   const totals = query.data?.totals
+  const ratings = useQuery({
+    queryKey: ['csat'], queryFn: ({ signal }) => api<Satisfaction>('/admin/csat/summary', { token: session.token, signal }),
+    refetchInterval: 30000,
+  })
   return <section className="report-page">
     <h1>Analytics</h1>
     {query.isPending && <p role="status">Loading analytics…</p>}
@@ -35,6 +44,22 @@ export function AnalyticsPage({ session }: { session: Session }) {
         <Changes title="Most common team moves" data={query.data.teamMoves} />
       </div>
     </>}
+    <section className="report-card">
+      <h2>Customer satisfaction</h2>
+      {ratings.isPending ? <p role="status">Loading ratings…</p> : ratings.isError ? (
+        <p role="alert">{ratings.error.message} <button className="button" type="button" onClick={() => ratings.refetch()}>Try again</button></p>
+      ) : !ratings.data.count ? <p>No ratings yet.</p> : <>
+        <p><strong>{ratings.data.average?.toFixed(1)} out of 5</strong> · {ratings.data.count} {ratings.data.count === 1 ? 'rating' : 'ratings'}</p>
+        <h3>Recent low ratings</h3>
+        {ratings.data.recentLowRatings.length === 0 ? <p>No ratings of 1 or 2 stars.</p> : (
+          <ul className="report-values">{ratings.data.recentLowRatings.map(item => <li key={item.ticketId}>
+            <div><Link className="text-link" to={`/app/tickets/${item.ticketId}`}>#{item.ticketId} {item.title}</Link>
+              {item.comment && <p>{item.comment}</p>}</div>
+            <span>{item.rating} out of 5 · <TicketTime value={item.createdAt} /></span>
+          </li>)}</ul>
+        )}
+      </>}
+    </section>
   </section>
 }
 

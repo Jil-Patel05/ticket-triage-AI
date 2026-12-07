@@ -51,11 +51,13 @@ class OllamaTriageClient implements TriageLlmClient {
     }
 
     @Override
-    public Result classify(String title, String description) {
+    public Result classify(String title, String description, String impact) {
         try {
             String ticket = json.writeValueAsString(Map.of("title", title, "description", description));
+            String data = "Ticket data: " + ticket + (impact == null ? "" :
+                    "\nThe customer says the impact is: " + impact + " (unverified hint).");
             String output = chat.prompt().system(prompt)
-                    .user(user -> user.text("Ticket data: {ticket}").param("ticket", ticket))
+                    .user(user -> user.text("{ticket}").param("ticket", data))
                     .options(options).call().content();
             var result = (Result) json.readerFor(Result.class).with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
                     DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readValue(output);

@@ -1,9 +1,12 @@
 package com.example.triage.ticket;
 
 import com.example.triage.auth.SignedInUser;
+import com.example.triage.attachment.Attachments;
 import com.example.triage.comment.ConversationStore;
 import com.example.triage.comment.ConversationStore.Visibility;
 import com.example.triage.messaging.TriageRequested;
+import com.example.triage.notification.Notifications;
+import com.example.triage.notification.Notifications.Kind;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -26,12 +29,17 @@ class TicketWorkflow {
     private final Predictions predictions;
     private final ApplicationEventPublisher events;
     private final ConversationStore conversation;
+    private final Attachments attachments;
+    private final Notifications notifications;
 
-    TicketWorkflow(JdbcClient jdbc, Predictions predictions, ApplicationEventPublisher events, ConversationStore conversation) {
+    TicketWorkflow(JdbcClient jdbc, Predictions predictions, ApplicationEventPublisher events, ConversationStore conversation,
+                   Attachments attachments, Notifications notifications) {
         this.jdbc = jdbc;
         this.predictions = predictions;
         this.events = events;
         this.conversation = conversation;
+        this.attachments = attachments;
+        this.notifications = notifications;
     }
 
     void retry(long id, SignedInUser user) {
@@ -160,7 +168,7 @@ class TicketWorkflow {
         return conversation.staffTimeline(id);
     }
 
-    void addComment(long id, SignedInUser user, String body, Visibility visibility, boolean waitForCustomer) {
+    void addComment(long id, SignedInUser user, String body, Visibility visibility, boolean waitForCustomer, List<Long> files) {
         var state = lock(id, user);
         requireTeam(user, state.teamId());
         if (waitForCustomer) {
@@ -171,7 +179,8 @@ class TicketWorkflow {
             requireState(!Set.of("RESOLVED", "CLOSED", "CANCELLED").contains(state.status()),
                     "Public replies are closed for this ticket.");
         }
-        conversation.add(id, user.id(), body, visibility);
+        long comment = conversation.add(id, user.id(), body, visibility);
+        attachments.link(user.id(), id, comment, files);
         if (visibility == Visibility.PUBLIC) {
             jdbc.sql("""
                     UPDATE tickets SET customer_reply_pending = false,
@@ -179,21 +188,24 @@ class TicketWorkflow {
                         updated_at = CASE WHEN :wait THEN now() ELSE updated_at END
                     WHERE id = :id
                     """).param("id", id).param("wait", waitForCustomer).update();
+            notifications.requester(id, waitForCustomer ? Kind.WAITING_ON_YOU : Kind.AGENT_REPLIED, user.fullName());
         }
     }
 
-    void resolve(long id, SignedInUser user, String customerMessage, String notes) {
+    void resolve(long id, SignedInUser user, String customerMessage, String notes, List<Long> files) {
         var state = lock(id, user);
         requireState(Set.of("ROUTED", "IN_PROGRESS", "WAITING_ON_CUSTOMER").contains(state.status()),
                 "Confirm the ticket before resolving it.");
         if (state.assigneeId() == null) requireTeam(user, state.teamId());
         else requireAssigneeOrLead(user, state);
-        conversation.add(id, user.id(), customerMessage, Visibility.PUBLIC);
+        long comment = conversation.add(id, user.id(), customerMessage, Visibility.PUBLIC);
+        attachments.link(user.id(), id, comment, files);
         jdbc.sql("""
                 UPDATE tickets SET status='RESOLVED',resolution_notes=:notes,resolved_at=now(),
                     updated_at=now(),is_labeled=true,customer_reply_pending=false WHERE id=:id
                 """).param("id", id).param("notes", notes == null || notes.isBlank() ? null : notes.strip(), Types.VARCHAR)
                 .update();
+        notifications.requester(id, Kind.RESOLVED, user.fullName());
     }
 
     void duplicate(long id, SignedInUser user, long otherId) {

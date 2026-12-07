@@ -1,5 +1,6 @@
 package com.example.triage.analytics;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -64,6 +65,18 @@ class AnalyticsController {
         return jdbc.sql(sql).query(Bucket.class).list();
     }
 
+    @GetMapping("/api/admin/csat/summary")
+    Satisfaction satisfaction() {
+        var totals = jdbc.sql("SELECT count(*) AS count, avg(rating) AS average FROM csat_ratings")
+                .query(RatingTotals.class).single();
+        var low = jdbc.sql("""
+                SELECT t.id AS ticket_id, t.title, r.rating, r.comment, r.created_at
+                FROM csat_ratings r JOIN tickets t ON t.id = r.ticket_id
+                WHERE r.rating <= 2 ORDER BY r.created_at DESC, t.id DESC LIMIT 10
+                """).query(LowRating.class).list();
+        return new Satisfaction(totals.count(), totals.average(), low);
+    }
+
     private List<Change> changes(String field, String directory) {
         return jdbc.sql("""
                 SELECT a.name AS suggested, b.name AS confirmed, count(*) AS count
@@ -80,4 +93,7 @@ class AnalyticsController {
     public record Change(String suggested, String confirmed, long count) {}
     public record Summary(Totals totals, List<Bucket> categories, List<Bucket> days, List<Bucket> confidence,
                           List<Change> confusions, List<Change> teamMoves) {}
+    public record Satisfaction(long count, Double average, List<LowRating> recentLowRatings) {}
+    public record LowRating(long ticketId, String title, int rating, String comment, OffsetDateTime createdAt) {}
+    private record RatingTotals(long count, Double average) {}
 }

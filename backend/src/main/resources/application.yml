@@ -39,6 +39,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_MB:5}MB
+      max-request-size: 26MB
 triage:
   similar-threshold: ${SIMILAR_THRESHOLD:0.75}
   duplicate-threshold: ${DUPLICATE_THRESHOLD:0.76}

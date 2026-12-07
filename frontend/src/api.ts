@@ -13,6 +13,7 @@ export type Requester = Profile & { role: 'REQUESTER' }
 export type User = StaffUser | Requester
 export type Session = { token: string; user: User }
 export type StaffSession = { token: string; user: StaffUser }
+export type Attachment = { id: number; fileName: string; size: number; contentType: string }
 export type TicketInput = { title: string; description: string; requesterName: string; requesterEmail: string }
 export type Ticket = Omit<TicketInput, 'requesterName' | 'requesterEmail'> & {
   id: number; requesterName: string | null; requesterEmail: string | null
@@ -42,7 +43,7 @@ export type Incident = { anchorId: number; ticketIds: number[]; windowMinutes: n
 export type TicketRequester = { id: number; fullName: string; email: string; openRequests: number }
 export type TicketDetail = {
   ticket: Ticket; prediction: Prediction | null; similar: SimilarTicket[]
-  suggestedResolutions: SuggestedResolution[]; feedback: Feedback[]; requester: TicketRequester | null
+  suggestedResolutions: SuggestedResolution[]; feedback: Feedback[]; requester: TicketRequester | null; attachments: Attachment[]
 }
 export type TicketPage = { items: Ticket[]; page: number; size: number; totalElements: number; totalPages: number }
 
@@ -57,11 +58,12 @@ export async function api<T>(path: string, options: {
 } = {}): Promise<T> {
   const headers = new Headers({ Accept: 'application/json, application/problem+json' })
   if (options.token) headers.set('Authorization', `Bearer ${options.token}`)
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  const multipart = options.body instanceof FormData
+  if (options.body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey)
   const response = await fetch(`/api${path}`, {
     method: options.method, headers, signal: options.signal,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: multipart ? options.body as FormData : options.body === undefined ? undefined : JSON.stringify(options.body),
   }).catch((error: unknown) => {
     if (options.signal?.aborted) throw error
     throw new ApiError(0, 'Could not connect. Check your connection and try again.')

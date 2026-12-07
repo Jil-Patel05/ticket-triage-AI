@@ -62,7 +62,7 @@ class WorkflowController {
 
     @PostMapping("/resolve")
     void resolve(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Resolution input) {
-        workflow.resolve(id, user, input.customerMessage(), input.resolutionNotes());
+        workflow.resolve(id, user, input.customerMessage(), input.resolutionNotes(), input.attachmentIds());
     }
 
     @GetMapping("/conversation")
@@ -73,7 +73,7 @@ class WorkflowController {
 
     @PostMapping("/comments")
     void comment(@PathVariable long id, @AuthenticationPrincipal SignedInUser user, @Valid @RequestBody Comment input) {
-        workflow.addComment(id, user, input.body(), input.visibility(), input.waitForCustomer());
+        workflow.addComment(id, user, input.body(), input.visibility(), input.waitForCustomer(), input.attachmentIds());
     }
 
     @PostMapping("/duplicate")
@@ -90,7 +90,8 @@ class WorkflowController {
     record Changes(@NotNull @Positive Short categoryId, @NotNull Ticket.Priority priority, boolean isUrgent, @Positive Short teamId) {}
     record Assignment(@NotNull @Positive Long assigneeId) {}
     record Resolution(@NotBlank(message = "Enter a message to the customer.") @Size(max=5000) String customerMessage,
-                      @Size(max=5000) String resolutionNotes) {}
-    record Comment(@NotBlank @Size(max=5000) String body, @NotNull Visibility visibility, boolean waitForCustomer) {}
+                      @Size(max=5000) String resolutionNotes, @Size(max=100) List<Long> attachmentIds) {}
+    record Comment(@NotBlank @Size(max=5000) String body, @NotNull Visibility visibility, boolean waitForCustomer,
+                   @Size(max=100) List<Long> attachmentIds) {}
     record Duplicate(@NotNull @Positive Long duplicateOfId) {}
 }

@@ -59,6 +59,8 @@ services:
 
   api:
     build: ./backend
+    volumes:
+      - uploads:/data/uploads
     image: triage-backend
     pull_policy: build
     depends_on: &backend-dependencies
@@ -93,6 +95,12 @@ services:
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-Passw0rd!}
       DEMO_SIGN_IN: ${DEMO_SIGN_IN:-true}
+      UPLOAD_DIR: /data/uploads
+      MAX_FILE_MB: ${MAX_FILE_MB:-5}
+      MAX_FILES_PER_MESSAGE: ${MAX_FILES_PER_MESSAGE:-5}
+      REOPEN_DAYS: ${REOPEN_DAYS:-14}
+      AUTO_CLOSE_DAYS: ${AUTO_CLOSE_DAYS:-7}
+      AUTO_CLOSE_INTERVAL_MS: ${AUTO_CLOSE_INTERVAL_MS:-60000}
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
 
   worker:
@@ -113,6 +121,7 @@ services:
     ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:80"]
 
 volumes:
+  uploads:
   pgdata:
   rabbitmq:
   ollama:

@@ -2,13 +2,15 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, CircleAlert } from 'lucide-react'
-import { api, ApiError, type Session } from '../../api'
+import { api, ApiError, type Attachment, type Session } from '../../api'
+import { AttachmentGallery, AttachmentPicker, useAttachmentUpload } from '../../components/Attachments'
 import { ConversationMarkdown } from '../../components/ConversationMarkdown'
 import { RequestStatus } from '../../components/portal/RequestStatus'
 import { RequestTracker } from '../../components/portal/RequestTracker'
 import { TicketTime } from '../../components/TicketLabels'
 import { usePageMetadata } from '../site/SiteLayout'
 import { impacts, requestUrl, type PortalRequest } from './requests'
+import { RequestRating } from './RequestRating'
 
 export default function RequestDetailPage({ session }: { session: Session }) {
   const { id = '' } = useParams()
@@ -21,6 +23,7 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
   const replyField = useRef<HTMLTextAreaElement>(null)
   const cancelDialog = useRef<HTMLDialogElement>(null)
   const [body, setBody] = useState('')
+  const upload = useAttachmentUpload(session)
   const client = useQueryClient()
   const key = ['portal-requests', session.user.id, 'detail', id]
   const detail = useQuery({
@@ -44,21 +47,22 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
   }
 
   const send = useMutation({
-    mutationFn: (message: string) => api<void>(`${requestUrl(id)}/comments`, {
-      token: session.token, method: 'POST', body: { body: message },
+    mutationFn: (message: { body: string; files: Attachment[] }) => api<void>(`${requestUrl(id)}/comments`, {
+      token: session.token, method: 'POST', body: { body: message.body, attachmentIds: message.files.map(file => file.id) },
     }),
     onMutate: async (message) => {
       await client.cancelQueries({ queryKey: key })
       const previous = client.getQueryData<PortalRequest>(key)
       if (previous) client.setQueryData<PortalRequest>(key, {
         ...previous, timeline: [...previous.timeline, {
-          type: 'COMMENT', author: { name: 'You', role: 'REQUESTER' }, body: message, at: new Date().toISOString(),
+          type: 'COMMENT', author: { name: 'You', role: 'REQUESTER' }, body: message.body, at: new Date().toISOString(),
+          attachments: message.files,
         }],
       })
       return previous
     },
     onError: (_, __, previous) => { if (previous) client.setQueryData(key, previous) },
-    onSuccess: () => setBody(''),
+    onSuccess: () => { setBody(''); upload.clear() },
     onSettled: refresh,
   })
   const cancel = useMutation({
@@ -69,9 +73,18 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
     },
   })
 
+  const resolution = useMutation({
+    mutationFn: (action: 'confirm-resolved' | 'reopen') => api<void>(`${requestUrl(id)}/${action}`, {
+      token: session.token, method: 'POST',
+    }),
+    onSettled: refresh,
+  })
+
   function reply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (body.trim() && !send.isPending && !cancel.isPending) send.mutate(body.trim())
+    if (body.trim() && !send.isPending && !cancel.isPending && !resolution.isPending && !upload.pending) {
+      send.mutate({ body: body.trim(), files: upload.files })
+    }
   }
 
   return (
@@ -102,6 +115,27 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
                   <p>We need more information from you. Reply below so we can continue.</p>
                   <button className="customer-button" type="button" onClick={() => replyField.current?.focus()}>Write a reply</button>
                 </div>}
+                {request.allowedActions.includes('CONFIRM_RESOLVED') && (
+                  <section className="customer-card request-followup">
+                    <h2>Did this solve your problem?</h2>
+                    <div className="customer-actions">
+                      <button type="button" className="customer-button customer-primary" disabled={resolution.isPending || send.isPending}
+                        onClick={() => resolution.mutate('confirm-resolved')}>Yes, close it</button>
+                      {request.allowedActions.includes('REOPEN') &&
+                        <button type="button" className="customer-button" disabled={resolution.isPending || send.isPending}
+                          onClick={() => resolution.mutate('reopen')}>No, reopen</button>}
+                    </div>
+                  </section>
+                )}
+                {request.status.code === 'CLOSED' && request.allowedActions.includes('REOPEN') && (
+                  <section className="customer-card request-followup">
+                    <h2>Request closed</h2>
+                    <button type="button" className="customer-button" disabled={resolution.isPending}
+                      onClick={() => resolution.mutate('reopen')}>Reopen request</button>
+                  </section>
+                )}
+                {resolution.isSuccess && <p role="status">{resolution.variables === 'reopen' ? 'Request reopened' : 'Request closed'}</p>}
+                {resolution.isError && <p className="customer-error" role="alert">{resolution.error.message}</p>}
                 <section className="customer-card" aria-labelledby="activity-heading">
                   <h2 id="activity-heading">Activity</h2>
                   <ol className="portal-timeline">
@@ -109,6 +143,7 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
                       <div className="portal-message-meta"><span className="customer-avatar" aria-hidden="true">Y</span>
                         <strong>You</strong><TicketTime value={request.createdAt} detailed /></div>
                       <p className="portal-description">{request.description}</p>
+                      <AttachmentGallery session={session} files={request.attachments} />
                     </li>
                     {request.timeline.map((item, index) => item.type === 'COMMENT' ? (
                       <li className="portal-message" key={`comment-${index}`}>
@@ -118,11 +153,13 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
                           <TicketTime value={item.at} detailed />
                         </div>
                         <ConversationMarkdown body={item.body} />
+                        <AttachmentGallery session={session} files={item.attachments ?? []} />
                       </li>
                     ) : <li className="portal-event" key={`event-${index}`}><span>{item.label}</span><TicketTime value={item.at} detailed /></li>)}
                   </ol>
                   {canReply ? (
-                    <form className="customer-form" onSubmit={reply}>
+                    <form className="customer-form" onSubmit={reply} onPaste={send.isPending || resolution.isPending ? undefined : upload.paste}>
+                      {request.status.code === 'RESOLVED' && <p>Sending a reply reopens this request.</p>}
                       <div className="portal-field">
                         <label htmlFor="portal-reply">Write a reply</label>
                         <textarea id="portal-reply" ref={replyField} rows={4} maxLength={5000} required value={body}
@@ -134,15 +171,20 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
                             }
                           }} />
                       </div>
-                      <button className="customer-button customer-primary" type="submit" disabled={!body.trim() || send.isPending || cancel.isPending}>
+                      <AttachmentPicker upload={upload} session={session} disabled={send.isPending || cancel.isPending || resolution.isPending} />
+                      <button className="customer-button customer-primary" type="submit"
+                        disabled={!body.trim() || send.isPending || cancel.isPending || resolution.isPending || upload.pending}>
                         {send.isPending ? 'Sending reply…' : 'Send reply'}
                       </button>
                     </form>
                   ) : <p className="portal-replies-closed">{request.status.code === 'CANCELLED' ? 'This request was cancelled.' :
-                    request.status.code === 'RESOLVED' ? 'Our team resolved this request.' : 'This request is closed. If you still need help, raise a new request.'}</p>}
+                    request.allowedActions.includes('REOPEN') ? 'Reopen this request to continue the conversation.' :
+                      <>This request is closed. If you still need help, <Link to="/portal/new"
+                        state={{ title: request.title, description: request.description, impact: request.impact }}>raise a new request</Link>.</>}</p>}
                   {send.isSuccess && <p role="status">Reply sent</p>}
                   {send.error && <p className="customer-error" role="alert">{send.error.message}</p>}
                 </section>
+                <RequestRating request={request} session={session} refresh={refresh} />
               </div>
               <aside className="customer-card portal-details">
                 <h2>Details</h2>

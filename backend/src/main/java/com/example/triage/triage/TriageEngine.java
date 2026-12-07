@@ -41,6 +41,11 @@ public class TriageEngine {
 
     public Evidence evidence(String title, String description, String vector, long excludeId, Strategy strategy,
                              boolean seedOnly) {
+        return evidence(title, description, vector, excludeId, strategy, seedOnly, null);
+    }
+
+    public Evidence evidence(String title, String description, String vector, long excludeId, Strategy strategy,
+                             boolean seedOnly, String impact) {
         var knn = strategy == Strategy.LLM_ONLY || vector == null ? null : nearest(vector, excludeId, seedOnly);
         TriageLlmClient.Result llmResult = null;
         long llmMs = 0;
@@ -48,7 +53,7 @@ public class TriageEngine {
             long started = System.nanoTime();
             for (int attempt = 0; attempt < 2 && llmResult == null; attempt++) {
                 try {
-                    llmResult = llm.classify(title, description);
+                    llmResult = llm.classify(title, description, impact);
                 } catch (RuntimeException unavailable) {
                     log.warn("Triage model attempt {} failed ({})", attempt + 1, unavailable.getClass().getSimpleName());
                 }
