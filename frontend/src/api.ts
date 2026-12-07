@@ -1,14 +1,18 @@
-export type Role = 'ADMIN' | 'TEAM_LEAD' | 'AGENT'
-export type Status = 'NEW' | 'TRIAGING' | 'NEEDS_REVIEW' | 'ROUTED' | 'IN_PROGRESS' | 'RESOLVED' | 'DUPLICATE' | 'TRIAGE_FAILED'
+export type Role = 'ADMIN' | 'TEAM_LEAD' | 'AGENT' | 'REQUESTER'
+export type Status = 'NEW' | 'TRIAGING' | 'NEEDS_REVIEW' | 'ROUTED' | 'IN_PROGRESS' | 'WAITING_ON_CUSTOMER' | 'RESOLVED' | 'CLOSED' | 'CANCELLED' | 'DUPLICATE' | 'TRIAGE_FAILED'
 export type Priority = 'P1' | 'P2' | 'P3' | 'P4'
 export type Team = { id: number; name: string }
 export type Category = { id: number; code: string; name: string; defaultTeamId: number }
 export type Member = { id: number; fullName: string; available: boolean; openTickets: number }
-export type User = {
-  id: number; email: string; fullName: string; role: Role
+type Profile = { id: number; email: string; fullName: string }
+export type StaffUser = Profile & {
+  role: Exclude<Role, 'REQUESTER'>
   teamId: number | null; teamName: string | null; available: boolean
 }
+export type Requester = Profile & { role: 'REQUESTER' }
+export type User = StaffUser | Requester
 export type Session = { token: string; user: User }
+export type StaffSession = { token: string; user: StaffUser }
 export type TicketInput = { title: string; description: string; requesterName: string; requesterEmail: string }
 export type Ticket = Omit<TicketInput, 'requesterName' | 'requesterEmail'> & {
   id: number; requesterName: string | null; requesterEmail: string | null

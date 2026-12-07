@@ -1,11 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { z } from 'zod'
 import { api, ApiError, type Session, type Ticket, type TicketDetail, type TicketInput } from '../api'
-import { Brand, ThemeToggle } from '../components/Shell'
 
 const rules = z.object({
   title: z.string().trim().min(1, 'Enter a title.').max(200),
@@ -68,31 +67,6 @@ function TicketForm({ initial, submit, buttonText }: {
   )
 }
 
-export function PublicSubmitPage() {
-  const receipt = useMutation({ mutationFn: (input: TicketInput) =>
-    api<{ id: number }>('/public/tickets', { method: 'POST', body: input }),
-  })
-  return (
-    <div className="standalone">
-      <header className="standalone-header"><Brand /><ThemeToggle /></header>
-      <main className="standalone-card">
-        {receipt.data ? (
-          <div className="receipt" role="status">
-            <CheckCircle2 size={32} aria-hidden="true" />
-            <h1>We received your ticket.</h1>
-            <p>Your ticket number is <strong>#{receipt.data.id}</strong>.</p>
-          </div>
-        ) : (
-          <>
-            <h1>Submit a support ticket</h1>
-            <TicketForm submit={receipt.mutateAsync} buttonText="Submit ticket" />
-          </>
-        )}
-      </main>
-    </div>
-  )
-}
-
 export function TicketFormPage({ session }: { session: Session }) {
   const navigate = useNavigate()
   const client = useQueryClient()
@@ -102,7 +76,7 @@ export function TicketFormPage({ session }: { session: Session }) {
     queryFn: ({ signal }) => api<TicketDetail>(`/tickets/${id}`, { token: session.token, signal }),
   })
   const ticket = detail.data?.ticket
-  const backTo = id ? `/tickets/${id}` : '/tickets'
+  const backTo = id ? `/app/tickets/${id}` : '/app/tickets'
 
   async function save(input: TicketInput) {
     const result = await api<Ticket>(id ? `/tickets/${id}` : '/tickets', {
@@ -112,7 +86,7 @@ export function TicketFormPage({ session }: { session: Session }) {
       client.invalidateQueries({ queryKey: ['tickets'] }),
       client.invalidateQueries({ queryKey: ['ticket', String(result.id)] }),
     ])
-    navigate(`/tickets/${result.id}`)
+    navigate(`/app/tickets/${result.id}`)
   }
 
   return (

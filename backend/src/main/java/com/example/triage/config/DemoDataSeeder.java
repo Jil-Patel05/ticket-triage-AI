@@ -61,6 +61,9 @@ class DemoDataSeeder implements ApplicationRunner {
     private void seedAccounts() {
         var existing = new HashSet<>(jdbc.queryForList("SELECT email FROM users", String.class));
         insertAccount(existing, "admin@acmecloud.test", "Jordan Lee", "ADMIN", null);
+        insertAccount(existing, "ravi@customer.test", "Ravi Kumar", "REQUESTER", null);
+        insertAccount(existing, "anu@customer.test", "Anu Iyer", "REQUESTER", null);
+        insertAccount(existing, "sam@customer.test", "Sam Taylor", "REQUESTER", null);
         for (DemoTeam team : TEAMS) {
             Short teamId = jdbc.queryForObject("SELECT id FROM teams WHERE name = ?", Short.class, team.name());
             insertAccount(existing, "lead." + team.slug() + "@acmecloud.test", team.lead(), "TEAM_LEAD", teamId);
@@ -72,9 +75,9 @@ class DemoDataSeeder implements ApplicationRunner {
     private void insertAccount(HashSet<String> existing, String email, String name, String role, Short teamId) {
         if (existing.contains(email)) return;
         jdbc.update("""
-                INSERT INTO users (email, password_hash, full_name, role, team_id)
-                VALUES (?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING
-                """, email, passwords.encode(password), name, role, teamId);
+                INSERT INTO users (email, password_hash, full_name, role, team_id, is_available)
+                VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING
+                """, email, passwords.encode(password), name, role, teamId, !role.equals("REQUESTER"));
     }
 
     private void insertTickets(List<SeedTicket> tickets) {

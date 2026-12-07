@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Inbox, Plus, Search, SlidersHorizontal, TriangleAlert } from 'lucide-react'
-import { api, type Category, type Incident, type Member, type Session, type Status, type Team, type Ticket, type TicketPage } from '../api'
+import { api, type Category, type Incident, type Member, type StaffSession, type Status, type Team, type Ticket, type TicketPage } from '../api'
 import { CategoryBadge, PriorityBadge, StatusBadge, statusLabels, TicketTime, priorities } from '../components/TicketLabels'
 import { ignoreLetterShortcut } from '../shortcuts'
 
@@ -43,7 +43,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
   return (
     <tr ref={row} data-priority={ticket.priority ?? undefined}>
       <td className="ticket-cell">
-        <Link className="ticket-link" to={`/tickets/${ticket.id}`}>
+        <Link className="ticket-link" to={`/app/tickets/${ticket.id}`}>
           <span className="ticket-id">#{ticket.id}</span><span>{ticket.title}</span>
         </Link>
         <span className="ticket-preview">{ticket.status === 'TRIAGING' ? 'Triaging…' : ticket.aiSummary ?? ticket.description}</span>
@@ -59,7 +59,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
   )
 }
 
-export function QueuePage({ session }: { session: Session }) {
+export function QueuePage({ session }: { session: StaffSession }) {
   const [params, setParams] = useSearchParams()
   const availableTabs = tabs.filter((tab) => tab.id !== 'team' || session.user.teamId !== null)
   const tab = availableTabs.find(({ id }) => id === params.get('tab'))?.id ?? 'all'
@@ -179,7 +179,7 @@ export function QueuePage({ session }: { session: Session }) {
     <>
       <div className="page-heading">
         <h1>Tickets</h1>
-        <Link className="button primary" to="/tickets/new"><Plus size={18} aria-hidden="true" />New ticket</Link>
+        <Link className="button primary" to="/app/tickets/new"><Plus size={18} aria-hidden="true" />New ticket</Link>
       </div>
       {notice && <div className="workflow-notice button-row">
         <span role="status">{notice.text}</span>

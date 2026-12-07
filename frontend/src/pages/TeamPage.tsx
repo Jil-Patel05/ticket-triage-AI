@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { api, type Member, type Session, type Team, type TicketPage } from '../api'
+import { api, type Member, type StaffSession, type Team, type TicketPage } from '../api'
 import { PriorityBadge } from '../components/TicketLabels'
 
-export function TeamPage({ session }: { session: Session }) {
+export function TeamPage({ session }: { session: StaffSession }) {
   const { user, token } = session
   const [selection, setSelection] = useState<number | null>(user.teamId)
   const options = useQuery({ queryKey: ['teams'], queryFn: () => api<Team[]>('/teams', { token }) })
@@ -55,7 +55,7 @@ export function TeamPage({ session }: { session: Session }) {
       {assign.isSuccess && <p role="status">Ticket assigned</p>}
       {queue.data?.items.length === 0 && <p>All routed tickets have an assignee.</p>}
       <ul className="related-tickets">{queue.data?.items.map(ticket => <li key={ticket.id}>
-        <div className="match-heading"><Link className="match-link" to={`/tickets/${ticket.id}`}>#{ticket.id} {ticket.title}</Link>
+        <div className="match-heading"><Link className="match-link" to={`/app/tickets/${ticket.id}`}>#{ticket.id} {ticket.title}</Link>
           <PriorityBadge priority={ticket.priority} urgent={ticket.isUrgent} /></div>
         <form className="button-row" onSubmit={event => quickAssign(event, ticket.id)}>
           <select name="assignee" className="control" aria-label={`Assignee for ticket ${ticket.id}`} required defaultValue=""
@@ -68,7 +68,7 @@ export function TeamPage({ session }: { session: Session }) {
           <button className="button" disabled={assign.isPending || !members.data?.length}>Assign</button>
         </form>
       </li>)}</ul>
-      {queue.data && queue.data.totalElements > 20 && <Link className="text-link" to={`/tickets?teamId=${teamId}&assignee=unassigned&status=ROUTED`}>View all {queue.data.totalElements} unassigned tickets</Link>}
+      {queue.data && queue.data.totalElements > 20 && <Link className="text-link" to={`/app/tickets?teamId=${teamId}&assignee=unassigned&status=ROUTED`}>View all {queue.data.totalElements} unassigned tickets</Link>}
     </section>
   </section>
 }

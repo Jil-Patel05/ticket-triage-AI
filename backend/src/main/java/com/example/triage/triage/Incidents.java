@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,6 +56,7 @@ public class Incidents {
 }
 
 @RestController
+@PreAuthorize("hasAnyRole('AGENT', 'TEAM_LEAD', 'ADMIN')")
 @Profile("api")
 @SecurityRequirement(name = "bearerAuth")
 class IncidentController {

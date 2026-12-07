@@ -7,7 +7,6 @@
   height: 100dvh;
   overflow: auto;
 }
-.requester-link { margin: auto 12px 16px; }
 .top-actions, .button-row, .priority-group {
   display: flex;
   align-items: center;
@@ -217,19 +216,9 @@ textarea.control { min-height: 132px; resize: vertical; }
 .queue-empty { text-align: center; }
 .queue-empty .button { margin-top: 8px; }
 
-.standalone-header { display: flex; align-items: center; justify-content: space-between; padding-inline: 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.standalone-header .brand { padding: 0; }
-.standalone-card { max-width: 592px; margin: 48px auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
-.login-card { max-width: 456px; }
 .form-stack { display: grid; gap: 16px; }
-.standalone-card > .form-stack { margin-top: 24px; }
 .form-panel, .detail-panel { padding: 24px; }
 .ticket-form { max-width: 620px; }
-.demo-sign-in { margin: 24px 0 16px; padding-block: 12px; border-block: 1px solid var(--line); }
-.demo-sign-in p { color: var(--ink-muted); margin-bottom: 8px; }
-.login-card > .text-link { display: inline-block; margin-top: 12px; }
-.receipt { display: grid; gap: 8px; }
-.receipt svg { color: var(--teal-hover); }
 
 .detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(224px, 1fr); gap: 16px; }
 .detail-side { align-self: start; position: sticky; top: 16px; }
@@ -254,7 +243,6 @@ textarea.control { min-height: 132px; resize: vertical; }
   .shell[data-collapsed='true'] { --sidebar-width: 48px; }
   .shell[data-collapsed='true'] .brand { padding-inline: 10px; }
   .nav-list { padding-inline: 8px; }
-  .requester-link { margin-inline: 8px; }
   .topbar { padding: 8px; gap: 4px; flex-wrap: wrap; }
   .topbar > .icon-button { flex: none; }
   .top-actions { gap: 4px; }
@@ -278,5 +266,4 @@ textarea.control { min-height: 132px; resize: vertical; }
   .detail-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .detail-side { position: static; }
   .detail-panel, .form-panel { padding: 16px; }
-  .standalone-card { margin: 24px 16px; padding: 16px; }
 }

@@ -45,11 +45,6 @@ class TicketService {
     }
 
     @Transactional
-    long submit(TicketInput input) {
-        return createTicket(input).id;
-    }
-
-    @Transactional
     TicketView create(TicketInput input) {
         return views(List.of(createTicket(input))).getFirst();
     }
