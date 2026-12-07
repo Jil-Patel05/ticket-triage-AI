@@ -1,0 +1,74 @@
+slug,title,summary,topic,body
+"reset-password","Reset your password","Get back into AcmeCloud when you forget your password or a reset link expires.","LOGIN_ACCESS","If you forgot your password, request a new reset link from the AcmeCloud product sign-in screen.
+
+1. Choose **Forgot password** and enter the email address you use for AcmeCloud.
+2. Open the newest reset email and follow its link.
+3. Set a new password, then return to the sign-in screen.
+
+If the email has not arrived after a few minutes, check spam or ask your mail administrator to check quarantine. Request a fresh link if the first one has expired.
+
+If you sign in through your organization, reset your password with your identity provider. Never include passwords, reset links or recovery codes in a support request."
+"find-invoices","Find and download an invoice","Look up a past bill or save a PDF copy for your records.","BILLING","Open **Settings → Billing → Invoices** in the AcmeCloud workspace. Select an invoice to view its line items and download the PDF.
+
+You need billing access to see invoices. If Billing is missing, ask a workspace owner or billing administrator for help.
+
+Before sharing an invoice with support, use the invoice number and billing date. Keep payment card details out of the request."
+"create-api-key","Create and rotate an API key","Set up an integration credential and replace it safely when needed.","INTEGRATIONS","1. Open **Settings → Integrations → API keys**.
+2. Choose **Create key**, name the integration and grant only the permissions it needs.
+3. Copy the key into your secrets manager. The full key is displayed once.
+
+To rotate an API key, create a replacement, update the integration and verify that it works. Revoke the old key after the new one is in use.
+
+Keep API keys out of source code, screenshots and support requests. Revoke a key promptly if you think it has been shared."
+"check-slow-or-unavailable","Check whether AcmeCloud is slow or down","Narrow down a slowdown or outage and collect details for support.","TROUBLESHOOTING","Check whether colleagues see the same slowdown or outage. Try another network or a private browser window to help narrow down where the problem occurs.
+
+If a service notice appears on the support homepage, use it to see what areas are affected.
+
+When reporting the issue, include:
+
+- The part of AcmeCloud that is slow or unavailable.
+- The time it started and your time zone.
+- The steps that trigger the issue and any error message.
+- Whether it affects you, your team or several workspaces."
+"set-up-workspace","Set up your first workspace","Create a workspace and check the basics before inviting your team.","GETTING_STARTED","In AcmeCloud, choose **Create workspace**, enter a name your team will recognise and confirm your time zone.
+
+Open **Settings → Workspace** to review the workspace name, time zone and default access settings. Invite one teammate first so you can check that access works as expected.
+
+Keep at least one other trusted workspace owner so the team can manage access when you are away."
+"invite-teammates","Invite teammates to a workspace","Send invitations and check what to do if a teammate cannot join.","GETTING_STARTED","Open **Settings → Members**, choose **Invite**, and enter your teammate’s work email. Select the role they need and send the invitation.
+
+If your teammate cannot find the invitation, ask them to check spam and confirm the email address. You can resend a pending invitation from **Members**.
+
+If the workspace uses single sign-on, the teammate may also need access to AcmeCloud from your identity provider."
+"fix-sign-in","Fix sign-in problems","Work through common sign-in errors, access issues and expired sessions.","LOGIN_ACCESS","Check that you are using the email address associated with your AcmeCloud workspace. If your session expired, sign in again in a new tab.
+
+If your organization uses single sign-on, open AcmeCloud from your identity provider’s app list. Contact your workspace administrator if the app is missing or access is denied.
+
+If you still cannot sign in, include the exact error message, the time it happened and the browser you used. Keep passwords and authentication codes private."
+"recover-mfa","Recover access when MFA is unavailable","Use a recovery code or get help when you lose access to your authenticator.","LOGIN_ACCESS","At the two-step verification screen, choose the recovery-code option if you saved a code when you set up multi-factor authentication. Each code can be used once.
+
+If you do not have a recovery code, ask your workspace or identity provider administrator to help you recover access.
+
+Once you can sign in, update your verification methods and store the new recovery codes in a secure location."
+"check-duplicate-charge","Check a duplicate charge","Compare two charges and gather the right details for a billing request.","BILLING","Find the invoice numbers in **Settings → Billing → Invoices** and compare the dates and amounts on your statement.
+
+A pending authorization can appear next to a settled charge. Check whether both transactions settled and whether either belongs to another workspace.
+
+If both charges settled and you can find only one invoice, share the dates, amounts, currency and invoice number with support. Leave out full card and bank account numbers."
+"troubleshoot-webhooks","Troubleshoot webhook deliveries","Inspect delivery attempts and check a webhook endpoint that stops receiving events.","INTEGRATIONS","Open **Settings → Integrations → Webhooks** and select the affected webhook. Review recent deliveries and their HTTP response codes.
+
+- For a `401` or `403`, check how your endpoint verifies the request.
+- For a `404`, confirm the endpoint URL and deployment.
+- For a timeout, check that your endpoint responds promptly.
+
+Send a test event after correcting the issue. Include a delivery ID and timestamp if you contact support, and keep signing secrets private."
+"fix-upload","Fix a file upload that fails","Check a failed upload and capture the details our support team needs.","TROUBLESHOOTING","Check the file type and size allowed by the AcmeCloud screen you are using. Confirm you have permission to add files in the workspace.
+
+If the upload stalls, retry on a stable connection. You can try a small sample file to see whether the problem affects one file or every upload.
+
+When reporting the problem, include the file type, its size, the browser and the exact error. Avoid sharing confidential files unless support asks for them through an approved channel."
+"switch-workspace","Switch to the right workspace","Find the correct workspace when a project or account seems to be missing.","GETTING_STARTED","Open the workspace switcher in AcmeCloud and select the workspace that contains your project.
+
+If the workspace is missing, check which email address you are signed in with. Ask a workspace owner to verify your membership or resend your invitation.
+
+Keep the workspace name handy when contacting support so the team knows where to look."

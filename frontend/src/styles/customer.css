@@ -54,13 +54,6 @@
 .customer-main h1 { font-size: clamp(28px, 5vw, 36px); }
 .customer-main h2 { font-size: 20px; }
 .customer-main p { max-width: 70ch; }
-.customer-intro {
-  padding: clamp(24px, 6vw, 64px);
-  background: var(--brand-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-}
-.customer-intro h1 { font-size: clamp(36px, 7vw, 60px); color: var(--brand-deep); }
 .customer-card {
   padding: clamp(16px, 4vw, 32px);
   background: var(--surface);
@@ -70,7 +63,6 @@
 .customer-empty { text-align: center; color: var(--ink-soft); }
 .customer-empty p { margin-inline: auto; }
 .customer-card > p + a { display: inline-block; margin-block-start: 16px; }
-.customer-auth { max-width: 480px; }
 .customer-auth > p, .customer-demo { margin-block-start: 24px; }
 .customer-demo p { margin-block-end: 8px; }
 .customer-account {
@@ -125,16 +117,10 @@
 .customer-form > button { justify-self: start; }
 
 .customer-footer { border-top: 1px solid var(--line); background: var(--surface); padding-block: 24px; }
-.customer-footer > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 .customer-footer p { color: var(--ink-soft); font-size: 14px; }
 
 @media (max-width: 45rem) {
   .customer-container { width: calc(100% - 32px); }
-  .customer-nav { min-height: 64px; }
-  .customer-area .customer-nav .customer-menu { display: inline-flex; }
-  .customer-nav nav { display: none; width: 100%; padding-block-end: 16px; }
-  .customer-nav nav[data-expanded="true"] { display: flex; align-items: start; flex-direction: column; }
-  .customer-nav nav > a { min-height: 44px; display: inline-flex; align-items: center; }
   .customer-main { padding-block: 40px; }
   .customer-account { grid-template-columns: 1fr; }
 }

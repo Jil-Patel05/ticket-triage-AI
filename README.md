@@ -16,7 +16,9 @@ If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT
 
 | Open | What to check |
 | --- | --- |
-| [AcmeCloud Support](http://localhost:3000/) | Open the public shell and create a requester account or sign in. |
+| [AcmeCloud Support](http://localhost:3000/) | Browse services, see the request tracker, and look for help. |
+| [Help center](http://localhost:3000/help) | Search 12 articles across five topics, open an article, and vote on whether it helped. |
+| [Contact](http://localhost:3000/contact) | Find support hours and placeholder contact details. |
 | [My requests](http://localhost:3000/portal) | Sign in as a requester to open the portal shell. |
 | [Account](http://localhost:3000/portal/account) | Change a requester name or password. |
 | [Agent workspace](http://localhost:3000/app/tickets) | Sign in as staff, filter and page through the queue, and open a ticket. |
@@ -25,9 +27,13 @@ If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT
 | [Swagger UI](http://localhost:8080/swagger-ui.html) | Sign in to get a JWT, then use **Authorize** for authenticated endpoints. |
 | [RabbitMQ management](http://localhost:15672) | Sign in with `triage` / `triage_rabbit_password` by default. |
 
-Portal Phase 1 includes requester registration, sign-in, account management, and the light portal shell. The legacy `/submit` URL goes to `/portal/new` through sign-in. Request creation and tracking arrive in Phase 3. Staff can create tickets at `/app/tickets/new`. Existing staff URLs redirect to their equivalents under `/app`. Existing tickets retain an empty requester ID.
+The public site includes a services section at `/#services`, a help center with shareable search and topic filters, and article pages under `/help/:slug`. The API seeds help content from `backend/src/main/resources/data/help_articles.csv` and uses PostgreSQL full-text search. Active service notices appear on the home page and in the requester portal. Contact details are placeholders.
 
-[My requests on desktop](docs/portal-phase-1-requests.png) · [Account on a phone](docs/portal-phase-1-account-mobile.png)
+[Phase 2 home page on desktop](docs/portal-phase-2-home.png) · [Phase 2 help center on a phone](docs/portal-phase-2-help-mobile.png)
+
+Requester registration, sign-in, and account management are available now. The legacy `/submit` URL goes to `/portal/new` through sign-in. Request creation and tracking arrive in Phase 3. Staff can create tickets at `/app/tickets/new`. Existing staff URLs redirect to their equivalents under `/app`. Existing tickets retain an empty requester ID.
+
+[Phase 1 screenshots](docs/portal-phase-1-requests.png) · [Phase 1 mobile account](docs/portal-phase-1-account-mobile.png)
 
 These commands check worker activity, installed models and database schema.
 

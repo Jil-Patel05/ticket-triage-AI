@@ -53,6 +53,9 @@ class SecurityConfig {
                         .requestMatchers("/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/demo").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/announcements/active",
+                                "/api/public/help/articles", "/api/public/help/articles/{slug}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/help/articles/{slug}/feedback").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/me").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/me/password").authenticated()

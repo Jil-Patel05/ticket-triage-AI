@@ -1,20 +1,31 @@
 import { useEffect, useState } from 'react'
-import { Headset, Menu } from 'lucide-react'
+import { ChevronDown, Headset, Menu } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Session } from '../../api'
+import { ServiceNotices } from './ServiceNotices'
 
 const raisePath = '/portal/new'
+export const supportEmail = 'support@acmecloud.example'
+export const supportHours = 'Monday to Friday, 9:00 to 18:00 IST'
 
-function RaiseLink({ session, primary = false }: { session: Session | null; primary?: boolean }) {
+export function RaiseLink({ session, primary = false }: { session: Session | null; primary?: boolean }) {
+  if (session && session.user.role !== 'REQUESTER') return null
   return <Link className={primary ? 'customer-button customer-primary' : undefined}
     to={session ? raisePath : '/signup'} state={session ? undefined : { returnTo: raisePath }}>Raise a request</Link>
 }
 
-export function SiteLayout({ session }: { session: Session | null }) {
-  const { key } = useLocation()
+export function SiteLayout({ session, onSignOut }: { session: Session | null; onSignOut: () => void }) {
+  const { key, pathname, hash } = useLocation()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const expanded = openMenu === key
   const requester = session?.user.role === 'REQUESTER' ? session.user : null
+  const portal = pathname === '/portal' || pathname.startsWith('/portal/')
+
+  useEffect(() => {
+    if (hash === '#services') document.getElementById('services')?.scrollIntoView()
+    else if (!hash) window.scrollTo(0, 0)
+  }, [pathname, hash])
+
   return (
     <div data-area="portal" className="customer-area">
       <a className="skip-link" href="#customer-main">Skip to content</a>
@@ -24,29 +35,60 @@ export function SiteLayout({ session }: { session: Session | null }) {
           <button className="customer-button customer-menu" type="button" aria-expanded={expanded} aria-controls="customer-navigation"
             onClick={() => setOpenMenu(expanded ? null : key)}><Menu size={18} aria-hidden="true" /> Menu</button>
           <nav id="customer-navigation" aria-label="Main navigation" data-expanded={expanded}>
-            <NavLink to="/" end>Home</NavLink>
-            {requester ? (
-              <>
-                <NavLink to="/portal" end>My requests</NavLink>
-                <RaiseLink session={session} primary />
-                <NavLink to="/portal/account">Account</NavLink>
-              </>
-            ) : session ? <Link to="/app/tickets">Agent workspace</Link> : (
-              <>
-                <Link to="/login">Sign in</Link>
-                <Link className="customer-button customer-primary" to="/signup">Get started</Link>
-              </>
-            )}
+            <div className="customer-nav-links">
+              <Link to="/" aria-current={pathname === '/' && !hash ? 'page' : undefined}>Home</Link>
+              <Link to="/#services" aria-current={pathname === '/' && hash === '#services' ? 'location' : undefined}
+                onClick={() => {
+                  if (pathname === '/' && hash === '#services') document.getElementById('services')?.scrollIntoView()
+                  setOpenMenu(null)
+                }}>Services</Link>
+              <NavLink to="/help">Help center</NavLink>
+              <NavLink to="/contact">Contact</NavLink>
+            </div>
+            <div className="customer-nav-links customer-nav-account">
+              {requester ? (
+                <>
+                  <NavLink to="/portal" end>My requests</NavLink>
+                  <RaiseLink session={session} primary />
+                  <details className="customer-avatar-menu" key={key}>
+                    <summary aria-label="Account menu">
+                      <span className="customer-avatar">{requester.fullName.trim().split(/\s+/, 2).map(name => name[0]).join('')}</span>
+                      <ChevronDown size={15} aria-hidden="true" />
+                    </summary>
+                    <div className="customer-avatar-popover">
+                      <Link to="/portal/account">Account</Link>
+                      <button type="button" onClick={onSignOut}>Sign out</button>
+                    </div>
+                  </details>
+                </>
+              ) : session ? <Link to="/app/tickets">Agent workspace</Link> : (
+                <>
+                  <NavLink to="/login">Sign in</NavLink>
+                  <Link className="customer-button customer-primary" to="/signup">Get started</Link>
+                </>
+              )}
+            </div>
           </nav>
         </div>
       </header>
-      <main id="customer-main" className="customer-container customer-main" tabIndex={-1}><Outlet /></main>
+      <main id="customer-main" className="customer-container customer-main" tabIndex={-1}>
+        {portal && requester && <ServiceNotices />}
+        <Outlet />
+      </main>
       <footer className="customer-footer">
         <div className="customer-container">
-          {(!session || requester) && (
-            <nav aria-label="Support"><RaiseLink session={session} /><Link to="/portal">My requests</Link></nav>
-          )}
-          <p>© 2026 AcmeCloud</p>
+          <div className="customer-footer-columns">
+            <nav aria-label="Support"><strong>Support</strong><RaiseLink session={session} />
+              {(!session || requester) && <Link to="/portal">My requests</Link>}
+              <Link to="/help">Help center</Link>
+            </nav>
+            <nav aria-label="Company"><strong>Company</strong><Link to="/#services">Services</Link><Link to="/contact">Contact</Link></nav>
+            <div className="customer-footer-legal"><strong>Legal</strong><span>Privacy</span><span>Terms</span></div>
+          </div>
+          <div className="customer-footer-bottom">
+            <p><a href={`mailto:${supportEmail}`}>{supportEmail}</a> · {supportHours}</p>
+            <p>© 2026 AcmeCloud</p>
+          </div>
         </div>
       </footer>
     </div>
@@ -65,21 +107,6 @@ export function usePageMetadata(title: string, description: string) {
       if (previousDescription != null) meta?.setAttribute('content', previousDescription)
     }
   }, [title, description])
-}
-
-export function SiteHome({ session }: { session: Session | null }) {
-  usePageMetadata('Home', 'Sign in or create an account for AcmeCloud Support.')
-  return (
-    <section className="customer-intro">
-      <h1>AcmeCloud Support</h1>
-      {!session || session.user.role === 'REQUESTER' ? (
-        <div className="customer-actions">
-          <RaiseLink session={session} primary />
-          <Link className="customer-button" to="/portal">Track my requests</Link>
-        </div>
-      ) : <Link className="customer-button customer-primary" to="/app/tickets">Open agent workspace</Link>}
-    </section>
-  )
 }
 
 export function MyRequests() {
