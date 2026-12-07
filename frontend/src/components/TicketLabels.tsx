@@ -3,7 +3,8 @@ import type { Category, Priority, Status } from '../api'
 
 export const statusLabels: Record<Status, string> = {
   NEW: 'New', TRIAGING: 'Triaging', NEEDS_REVIEW: 'Needs review', ROUTED: 'Routed',
-  IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', DUPLICATE: 'Duplicate', TRIAGE_FAILED: 'Triage failed',
+  IN_PROGRESS: 'In progress', WAITING_ON_CUSTOMER: 'Waiting on customer', RESOLVED: 'Resolved',
+  CLOSED: 'Closed', CANCELLED: 'Cancelled', DUPLICATE: 'Duplicate', TRIAGE_FAILED: 'Triage failed',
 }
 
 const categoryStyle = {

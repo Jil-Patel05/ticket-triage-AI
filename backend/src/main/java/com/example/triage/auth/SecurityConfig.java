@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,6 +34,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration(proxyBeanMethods = false)
 @Profile("api")
+@EnableMethodSecurity
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 class SecurityConfig {
     @Bean
@@ -49,8 +51,12 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/public/tickets").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/demo").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/me", "/api/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/me").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/me/password").authenticated()
+                        .requestMatchers("/api/portal", "/api/portal/**").hasRole("REQUESTER")
                         .requestMatchers("/api/admin/**", "/api/analytics/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").hasAnyRole("AGENT", "TEAM_LEAD", "ADMIN")
                         .anyRequest().denyAll())

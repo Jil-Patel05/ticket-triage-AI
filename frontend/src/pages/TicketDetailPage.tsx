@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
-import { api, type Session, type TicketDetail } from '../api'
+import { api, type StaffSession, type TicketDetail } from '../api'
 import { similarityLabel, StatusBadge, TicketTime } from '../components/TicketLabels'
 import { TriagePanel, type TicketAction } from '../components/TriagePanel'
 import { ignoreLetterShortcut } from '../shortcuts'
 
-export function TicketDetailPage({ session }: { session: Session }) {
+export function TicketDetailPage({ session }: { session: StaffSession }) {
   const { id } = useParams()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [notes, setNotes] = useState('')
@@ -42,7 +42,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
     mutationFn: () => api<void>(`/tickets/${id}`, { token: session.token, method: 'DELETE' }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['tickets'] })
-      navigate('/tickets', { replace: true })
+      navigate('/app/tickets', { replace: true })
       client.removeQueries({ queryKey: ['ticket', id] })
     },
   })
@@ -73,7 +73,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
 
   return (
     <>
-      <Link className="back-link" to="/tickets"><ArrowLeft size={16} aria-hidden="true" />Tickets</Link>
+      <Link className="back-link" to="/app/tickets"><ArrowLeft size={16} aria-hidden="true" />Tickets</Link>
       {detail.isPending ? <div className="queue-panel form-panel" role="status">Loading ticket…</div> :
         detail.isError ? <div className="queue-panel form-panel" role="alert">
           <p>{detail.error.message}</p>
@@ -83,7 +83,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
             <div className="detail-heading">
               <div><span className="ticket-id">#{ticket.id}</span><h1>{ticket.title}</h1></div>
               <div className="button-row">
-                {ticket.status === 'NEW' && <Link className="button" to={`/tickets/${id}/edit`}><Pencil size={16} aria-hidden="true" />Edit ticket</Link>}
+                {ticket.status === 'NEW' && <Link className="button" to={`/app/tickets/${id}/edit`}><Pencil size={16} aria-hidden="true" />Edit ticket</Link>}
                 {ticket.status === 'NEW' && session.user.role === 'ADMIN' &&
                   <button className="button danger" type="button" onClick={() => setConfirmDelete(true)}><Trash2 size={16} aria-hidden="true" />Delete ticket</button>}
               </div>
@@ -113,7 +113,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
                 </section>
                 {ticket.resolutionNotes && <section className="queue-panel detail-panel" aria-labelledby="ticket-resolution"><h2 id="ticket-resolution">Resolution</h2><p className="ticket-body">{ticket.resolutionNotes}</p></section>}
                 {ticket.duplicateOfId && <section className="queue-panel detail-panel">
-                  <Link className="text-link" to={`/tickets/${ticket.duplicateOfId}`}>Original ticket #{ticket.duplicateOfId}</Link>
+                  <Link className="text-link" to={`/app/tickets/${ticket.duplicateOfId}`}>Original ticket #{ticket.duplicateOfId}</Link>
                 </section>}
                 {canResolve && <section className="queue-panel detail-panel" aria-labelledby="resolve-heading">
                   <h2 id="resolve-heading">Resolution</h2>
@@ -130,7 +130,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
                       {result.similar.map((match) => (
                         <li key={match.ticketId}>
                           <div className="match-heading">
-                            <Link className="match-link" to={`/tickets/${match.ticketId}`}><span className="ticket-id">#{match.ticketId}</span>{match.title}</Link>
+                            <Link className="match-link" to={`/app/tickets/${match.ticketId}`}><span className="ticket-id">#{match.ticketId}</span>{match.title}</Link>
                             <span className="score-chip">{similarityLabel(match.score)}</span>
                           </div>
                           <div className="detail-meta">
@@ -166,7 +166,7 @@ export function TicketDetailPage({ session }: { session: Session }) {
                       {result.suggestedResolutions.map((resolution) => (
                         <li key={resolution.fromTicketId}>
                           <div className="match-heading">
-                            <Link className="match-link" to={`/tickets/${resolution.fromTicketId}`}><span className="ticket-id">#{resolution.fromTicketId}</span>{resolution.title}</Link>
+                            <Link className="match-link" to={`/app/tickets/${resolution.fromTicketId}`}><span className="ticket-id">#{resolution.fromTicketId}</span>{resolution.title}</Link>
                             <span className="score-chip">{similarityLabel(resolution.score)}</span>
                           </div>
                           <p>{resolution.notes}</p>

@@ -53,6 +53,9 @@ class Ticket {
         updatedAt = Instant.now();
     }
 
-    enum Status { NEW, TRIAGING, NEEDS_REVIEW, ROUTED, IN_PROGRESS, RESOLVED, DUPLICATE, TRIAGE_FAILED }
+    enum Status {
+        NEW, TRIAGING, NEEDS_REVIEW, ROUTED, IN_PROGRESS, WAITING_ON_CUSTOMER,
+        RESOLVED, CLOSED, CANCELLED, DUPLICATE, TRIAGE_FAILED
+    }
     enum Priority { P1, P2, P3, P4 }
 }

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Sparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type Category, type Member, type Neighbor, type Prediction, type Priority, type Session, type Team, type Ticket } from '../api'
+import { api, type Category, type Member, type Neighbor, type Prediction, type Priority, type StaffSession, type Team, type Ticket } from '../api'
 import { CategoryBadge, categoryTone, priorities, PriorityBadge, similarityLabel } from './TicketLabels'
 
 export type TicketAction = (path: string, success: string, body?: unknown) => void
@@ -32,20 +32,20 @@ function Evidence({ prediction, categories }: { prediction: Prediction; categori
       {prediction.llm && <span className="chip">{prediction.llm.code === winner
         ? 'AI model agrees' : `AI model suggests ${categoryName(prediction.llm.code)}`}</span>}
       <details><summary>Show the {neighbors.length} tickets</summary>
-        <ul>{neighbors.map(neighbor => <li key={neighbor.ticketId}><Link className="text-link" to={`/tickets/${neighbor.ticketId}`}>{neighbor.title}</Link> · {categoryName(neighbor.category)} · {similarityLabel(neighbor.similarity)}</li>)}</ul>
+        <ul>{neighbors.map(neighbor => <li key={neighbor.ticketId}><Link className="text-link" to={`/app/tickets/${neighbor.ticketId}`}>{neighbor.title}</Link> · {categoryName(neighbor.category)} · {similarityLabel(neighbor.similarity)}</li>)}</ul>
       </details>
       <dialog ref={drawer} className="evidence-drawer" aria-label="Evidence ticket">
         <button className="button" type="button" onClick={() => drawer.current?.close()}>Close</button>
         {selected && <><h2>{selected.title}</h2>
           <p>{categoryName(selected.category)} · {similarityLabel(selected.similarity)}</p>
-          <Link className="text-link" to={`/tickets/${selected.ticketId}`} onClick={() => drawer.current?.close()}>Open ticket #{selected.ticketId}</Link></>}
+          <Link className="text-link" to={`/app/tickets/${selected.ticketId}`} onClick={() => drawer.current?.close()}>Open ticket #{selected.ticketId}</Link></>}
       </dialog>
     </div>
   )
 }
 
 export function TriagePanel({ ticket, prediction, session, action, busy }: {
-  ticket: Ticket; prediction: Prediction | null; session: Session; action: TicketAction; busy: boolean
+  ticket: Ticket; prediction: Prediction | null; session: StaffSession; action: TicketAction; busy: boolean
 }) {
   const { user, token } = session
   const admin = user.role === 'ADMIN'

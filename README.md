@@ -14,21 +14,20 @@ Allow at least 8 GB of memory for Docker. On the first run, Docker downloads the
 
 If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port. Set `CHAT_MODEL=llama3.2:1b` for a smaller CPU-only model.
 
-| Open                                                | What to check                                                                                                     |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [Agent workspace](http://localhost:3000/tickets)    | Sign in, filter and page through the queue, and open a ticket.                                                    |
-| [Requester form](http://localhost:3000/submit)      | Submit without signing in and receive a ticket number.                                                            |
-| [Ticket search](http://localhost:3000/search)       | Compare semantic and keyword results for the same query.                                                          |
-| [API health](http://localhost:8080/actuator/health) | The API responds with `{"status":"UP"}`.                                                                          |
-| [Swagger UI](http://localhost:8080/swagger-ui.html) | Call login to get a JWT, then use **Authorize** for authenticated endpoints.                                      |
-| [RabbitMQ management](http://localhost:15672)       | Sign in with `triage` / `triage_rabbit_password` by default. The triage, embedding and dead-letter queues appear. |
-| Open                                                | What to check                                                                                                     |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [Agent workspace](http://localhost:3000/tickets)    | Sign in, filter and page through the queue, and open a ticket.                                                    |
-| [Requester form](http://localhost:3000/submit)      | Submit without signing in and receive a ticket number.                                                            |
-| [API health](http://localhost:8080/actuator/health) | The API responds with `{"status":"UP"}`.                                                                          |
-| [Swagger UI](http://localhost:8080/swagger-ui.html) | Call login to get a JWT, then use **Authorize** for authenticated endpoints.                                      |
-| [RabbitMQ management](http://localhost:15672)       | Sign in with `triage` / `triage_rabbit_password` by default. The triage, embedding and dead-letter queues appear. |
+| Open | What to check |
+| --- | --- |
+| [AcmeCloud Support](http://localhost:3000/) | Open the public shell and create a requester account or sign in. |
+| [My requests](http://localhost:3000/portal) | Sign in as a requester to open the portal shell. |
+| [Account](http://localhost:3000/portal/account) | Change a requester name or password. |
+| [Agent workspace](http://localhost:3000/app/tickets) | Sign in as staff, filter and page through the queue, and open a ticket. |
+| [Ticket search](http://localhost:3000/app/search) | Compare semantic and keyword results for the same query. |
+| [API health](http://localhost:8080/actuator/health) | The API responds with `{"status":"UP"}`. |
+| [Swagger UI](http://localhost:8080/swagger-ui.html) | Sign in to get a JWT, then use **Authorize** for authenticated endpoints. |
+| [RabbitMQ management](http://localhost:15672) | Sign in with `triage` / `triage_rabbit_password` by default. |
+
+Portal Phase 1 includes requester registration, sign-in, account management, and the light portal shell. The legacy `/submit` URL goes to `/portal/new` through sign-in. Request creation and tracking arrive in Phase 3. Staff can create tickets at `/app/tickets/new`. Existing staff URLs redirect to their equivalents under `/app`. Existing tickets retain an empty requester ID.
+
+[My requests on desktop](docs/portal-phase-1-requests.png) · [Account on a phone](docs/portal-phase-1-account-mobile.png)
 
 These commands check worker activity, installed models and database schema.
 
@@ -42,15 +41,16 @@ After submitting a ticket, the worker logs its ticket ID and triage run. Ollama 
 
 ## Demo sign-in
 
-The sign-in page has shortcuts for three local accounts. Their default password is `Passw0rd!`.
+The sign-in page has shortcuts for local requester and staff accounts. Their default password is `Passw0rd!`.
 
 | Role      | Email                           |
 | --------- | ------------------------------- |
 | Agent     | `agent.identity@acmecloud.test` |
 | Team lead | `lead.identity@acmecloud.test`  |
 | Admin     | `admin@acmecloud.test`          |
+| Requester | `ravi@customer.test`, `anu@customer.test`, `sam@customer.test` |
 
-Each team has a lead and two agents. `DEMO_PASSWORD` sets the password for accounts when they are first seeded. Set `DEMO_SIGN_IN=false` to hide the shortcuts. JWTs expire after eight hours. Set a private `JWT_SECRET` of at least 32 UTF-8 bytes to keep a signing key across API restarts. With the default empty setting, restarting the API requires a fresh sign-in.
+Each team has a lead and two agents. `DEMO_PASSWORD` sets the password for accounts when they are first seeded. Set `DEMO_SIGN_IN=false` to hide the shortcuts. JWTs expire after 12 hours by default (`JWT_EXPIRY_HOURS`). Accounts lock for 15 minutes after five failed sign-ins by default (`LOGIN_MAX_ATTEMPTS`). Set a private `JWT_SECRET` of at least 32 UTF-8 bytes to keep a signing key across API restarts. With the default empty setting, restarting the API requires a fresh sign-in.
 
 The first startup imports 400 labeled sample tickets if the ticket table is empty. A restart preserves existing tickets. The held-out evaluation and demo CSVs are kept in application resources. The queue supports status, category, priority, urgency, team, assignee, title search, sorting and pagination. New tickets can be edited while their status is `NEW`. Only admins can delete new tickets or change category mappings.
 
@@ -74,8 +74,8 @@ The Docker checks on 6 December 2026 covered interruption after a worker claimed
 
 ## Demo walkthrough
 
-1. Open the requester form and submit a password-reset or sign-in problem. The form returns a ticket number.
-2. Sign in as the Identity agent and open the ticket. Watch its status, then use the evidence strip to open a similar labeled ticket. Switch between semantic and keyword search for the same query.
+1. Sign in as the Identity agent, open **New ticket**, and create a ticket for a password-reset or sign-in problem.
+2. Open the ticket. Watch its status, then use the evidence strip to open a similar labeled ticket. Switch between semantic and keyword search for the same query.
 3. Sign in as the admin, open **Demo**, and send four sample tickets. The first four describe the same dashboard outage. Watch the queue for the incident banner and P1 escalation.
 4. Sign in as `lead.sre@acmecloud.test`, open **Team**, and assign a routed incident ticket. The assigned agent can release it back to the team. Use the account menu to change availability.
 5. As admin, change a predicted category and team. Open **Analytics** to see the feedback reflected in category confusions and team moves. Open **Evaluation** to compare strategies, thresholds, retrieval recall and latency.
@@ -139,4 +139,4 @@ flowchart LR
     Worker -. Spring AI configuration .-> Ollama
 ```
 
-The API and worker share one Spring Boot image. The API serves HTTP and the worker consumes RabbitMQ jobs with its web server disabled. Nginx serves the React workspace and proxies `/api/` to Spring Boot. See the [build specification](ticket-triage-spec-v2.md) and [working instructions](instructions.md).
+The API and worker share one Spring Boot image. The API serves HTTP and the worker consumes RabbitMQ jobs with its web server disabled. Nginx serves the React workspace and proxies `/api/` to Spring Boot. See the [build specification](ticket-triage-spec-v2.md), [customer portal addendum](ticket-triage-customer-portal-spec.md), and [working instructions](instructions.md).

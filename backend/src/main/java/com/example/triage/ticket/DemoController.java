@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @Profile("api")
 class DemoController {
     private final TicketService service;

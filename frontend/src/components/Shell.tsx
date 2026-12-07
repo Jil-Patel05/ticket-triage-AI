@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, FlaskConical, Headset, Inbox, Keyboard, Moon, PanelLeftClose, Play,
   PanelLeftOpen, Search, Sun, Users, LogOut,
 } from 'lucide-react'
-import { api, type Session, type User } from '../api'
+import { api, type Session, type StaffSession, type StaffUser } from '../api'
 import { IndexingProgress } from './IndexingProgress'
 import { SearchPalette } from './SearchPalette'
 import { ignoreLetterShortcut } from '../shortcuts'
 
 const adminSections = [
-  { label: 'Analytics', icon: BarChart3, path: '/analytics' },
-  { label: 'Evaluation', icon: FlaskConical, path: '/admin/evaluation' },
-  { label: 'Demo', icon: Play, path: '/admin/demo' },
+  { label: 'Analytics', icon: BarChart3, path: '/app/analytics' },
+  { label: 'Evaluation', icon: FlaskConical, path: '/app/admin/evaluation' },
+  { label: 'Demo', icon: Play, path: '/app/admin/demo' },
 ]
 
 const themePreference = window.matchMedia('(prefers-color-scheme: dark)')
@@ -63,7 +63,7 @@ export function Brand() {
 }
 
 export function Shell({ session, onSignOut, onSessionChange }: {
-  session: Session; onSignOut: () => void; onSessionChange: (session: Session) => void
+  session: StaffSession; onSignOut: () => void; onSessionChange: (session: Session) => void
 }) {
   const { user, token } = session
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 47.999rem)').matches)
@@ -73,12 +73,15 @@ export function Shell({ session, onSignOut, onSessionChange }: {
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const initials = user.fullName.split(' ').slice(0, 2).map((name) => name[0]).join('')
   const availability = useMutation({
-    mutationFn: () => api<User>('/me/availability', { token, method: 'PATCH', body: { isAvailable: !user.available } }),
-    onSuccess: (updated) => {
+    mutationFn: () => api<StaffUser>('/me/availability', { token, method: 'PATCH', body: { isAvailable: !user.available } }),
+  })
+
+  function toggleAvailability() {
+    availability.mutate(undefined, { onSuccess: (updated) => {
       onSessionChange({ token, user: updated })
       void client.invalidateQueries({ queryKey: ['members'] })
-    },
-  })
+    } })
+  }
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -107,19 +110,19 @@ export function Shell({ session, onSignOut, onSessionChange }: {
         <nav aria-label="Workspace">
           <ul className="nav-list">
             <li>
-              <NavLink className="nav-item" aria-label="Tickets" to="/tickets" title="Tickets">
+              <NavLink className="nav-item" aria-label="Tickets" to="/app/tickets" title="Tickets">
                 <Inbox size={18} aria-hidden="true" />
                 <span className="sidebar-label">Tickets</span>
               </NavLink>
             </li>
             <li>
-              <NavLink className="nav-item" aria-label="Search" to="/search" title="Search">
+              <NavLink className="nav-item" aria-label="Search" to="/app/search" title="Search">
                 <Search size={18} aria-hidden="true" />
                 <span className="sidebar-label">Search</span>
               </NavLink>
             </li>
             {user.role !== 'AGENT' && <li>
-              <NavLink className="nav-item" aria-label="Team" to="/team" title="Team">
+              <NavLink className="nav-item" aria-label="Team" to="/app/team" title="Team">
                 <Users size={18} aria-hidden="true" /><span className="sidebar-label">Team</span>
               </NavLink>
             </li>}
@@ -132,9 +135,6 @@ export function Shell({ session, onSignOut, onSessionChange }: {
             ))}
           </ul>
         </nav>
-        <Link className="nav-item requester-link" to="/submit" title="Requester form" aria-label="Requester form">
-          <Headset size={18} aria-hidden="true" /><span className="sidebar-label">Requester form</span>
-        </Link>
       </aside>
 
       <div className="min-w-0">
@@ -165,7 +165,7 @@ export function Shell({ session, onSignOut, onSessionChange }: {
                 <strong>{user.fullName}</strong>
                 <p>{user.teamName ?? 'Administrator'}</p>
                 <button className="button" type="button" aria-pressed={user.available} disabled={availability.isPending}
-                  onClick={() => availability.mutate()}>Available</button>
+                  onClick={toggleAvailability}>Available</button>
                 {availability.isError && <p role="alert">{availability.error.message}</p>}
                 <p role="status">{user.available ? 'Available for assignment' : 'Away'}</p>
                 <button className="button" type="button" onClick={onSignOut}><LogOut size={16} aria-hidden="true" />Sign out</button>

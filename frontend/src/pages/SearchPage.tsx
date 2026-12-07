@@ -60,7 +60,7 @@ export function SearchPage({ session }: { session: Session }) {
               {results.data.map((ticket) => (
                 <li key={ticket.ticketId}>
                   <div className="match-heading">
-                    <Link className="match-link" to={`/tickets/${ticket.ticketId}`}><span className="ticket-id">#{ticket.ticketId}</span>{ticket.title}</Link>
+                    <Link className="match-link" to={`/app/tickets/${ticket.ticketId}`}><span className="ticket-id">#{ticket.ticketId}</span>{ticket.title}</Link>
                     {mode === 'semantic' && <span className="score-chip">{similarityLabel(ticket.score)}</span>}
                   </div>
                   <p>{ticket.excerpt}</p>

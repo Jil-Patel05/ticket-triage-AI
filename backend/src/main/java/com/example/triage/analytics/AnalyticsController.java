@@ -2,11 +2,13 @@ package com.example.triage.analytics;
 
 import java.util.List;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @Profile("api")
 class AnalyticsController {
     private final JdbcClient jdbc;

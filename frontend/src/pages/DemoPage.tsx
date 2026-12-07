@@ -37,7 +37,7 @@ export function DemoPage({ session }: { session: Session }) {
           const query = tickets[index]
           const ticket = query?.data?.ticket
           return <li key={id} className="demo-ticket">
-            <Link className="match-link" to={`/tickets/${id}`}>#{id}{ticket && ` ${ticket.title}`}</Link>
+            <Link className="match-link" to={`/app/tickets/${id}`}>#{id}{ticket && ` ${ticket.title}`}</Link>
             {ticket ? <><StatusBadge status={ticket.status} /><PriorityBadge priority={ticket.priority} urgent={ticket.isUrgent} /></>
               : <span>{query?.isError ? 'Status unavailable' : 'Queued'}</span>}
           </li>
