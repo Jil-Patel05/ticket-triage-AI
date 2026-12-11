@@ -24,6 +24,7 @@
 .report-card table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-block-start: .5rem; }
 .report-card th, .report-card td { text-align: left; border-block-end: 1px solid var(--line); padding: .5rem; }
 .report-card th { font-weight: 650; }
+.report-page select.control { max-width: 20rem; }
 .matrix-match { background: var(--teal-soft); font-weight: 700; }
 .demo-form { align-items: end; }
 .demo-form input { max-width: 7rem; }
@@ -31,6 +32,7 @@
 .demo-ticket .match-link { margin-inline-end: auto; }
 .shortcut-dialog { padding: 1rem; }
 .shortcut-dialog h2 { margin: 0; }
+.shortcut-dialog .checkbox-field { margin-block: .75rem; }
 .shortcut-list { display: grid; gap: .65rem; }
 .shortcut-list div { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; align-items: baseline; gap: .8rem; }
 .shortcut-list dd { margin: 0; }

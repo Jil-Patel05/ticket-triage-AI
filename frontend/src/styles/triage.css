@@ -3,6 +3,7 @@
 .ticket-confidence { display: block; margin-top: 4px; color: var(--ink-muted); font-size: 12px; white-space: nowrap; }
 .workflow-notice { padding: 10px 12px; margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); }
 .workflow-actions, .workflow-fields, .assignment-field { margin-top: 12px; }
+.workflow-fields select.control, .assignment-field select.control { max-width: 100%; }
 .checkbox-field, .confirmed-field { display: inline-flex; align-items: center; gap: 6px; }
 .confirmed-field { margin-top: 12px; color: var(--teal-hover); }
 .ai-field { font-size: 13px; border: 1px dashed var(--ai); color: var(--ai); border-radius: var(--radius-control); padding: 4px 8px; margin: 8px 0; }

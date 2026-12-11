@@ -9,12 +9,12 @@ import { ignoreLetterShortcut } from '../shortcuts'
 import { StaffConversation } from '../areas/app/StaffConversation'
 import { AttachmentGallery, AttachmentPicker, useAttachmentUpload } from '../components/Attachments'
 
-export function TicketDetailPage({ session }: { session: StaffSession }) {
+export function TicketDetailPage({ session, characterShortcuts }: { session: StaffSession; characterShortcuts: boolean }) {
   const { id } = useParams()
-  return <TicketDetail key={id} id={id} session={session} />
+  return <TicketDetail key={id} id={id} session={session} characterShortcuts={characterShortcuts} />
 }
 
-function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
+function TicketDetail({ id, session, characterShortcuts }: { id?: string; session: StaffSession; characterShortcuts: boolean }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [notes, setNotes] = useState('')
   const [customerMessage, setCustomerMessage] = useState('')
@@ -30,6 +30,7 @@ function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
     return () => window.clearTimeout(timer)
   }, [undoUntil])
   useEffect(() => {
+    if (!characterShortcuts) return
     function shortcut(event: KeyboardEvent) {
       if (ignoreLetterShortcut(event) || event.repeat) return
       const key = event.key.toLowerCase()
@@ -39,7 +40,7 @@ function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [])
+  }, [characterShortcuts])
   const navigate = useNavigate()
   const client = useQueryClient()
   const detail = useQuery({
@@ -78,6 +79,18 @@ function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
   const action: TicketAction = (path, success, body) => update.mutate({ path, success, body })
   const result = detail.data
   const ticket = result?.ticket
+  const ticketStatus = ticket?.status
+  const processing = ticketStatus === 'NEW' || ticketStatus === 'TRIAGING'
+  const wasProcessing = useRef(false)
+  const [triageAnnouncement, setTriageAnnouncement] = useState('')
+  useEffect(() => {
+    if (!ticketStatus) return
+    if (processing) setTriageAnnouncement('')
+    else if (wasProcessing.current) {
+      setTriageAnnouncement(ticketStatus === 'TRIAGE_FAILED' ? 'Triage failed.' : 'Triage finished.')
+    }
+    wasProcessing.current = processing
+  }, [processing, ticketStatus])
   const user = session.user
   const sameTeam = user.teamId === ticket?.team?.id
   const admin = user.role === 'ADMIN'
@@ -105,7 +118,7 @@ function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
             <div className="detail-heading">
               <div>
                 <div className="detail-meta"><span className="ticket-id">#{ticket.id}</span>
-                  <span aria-live="polite"><StatusBadge status={ticket.status} /></span></div>
+                  <StatusBadge status={ticket.status} /><span className="sr-only" aria-live="polite">{triageAnnouncement}</span></div>
                 <h1>{ticket.title}</h1>
               </div>
               <div className="button-row">

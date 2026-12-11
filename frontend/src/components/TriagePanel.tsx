@@ -83,9 +83,9 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
           {ticket.routingSource === 'AI' ? 'Routed by AI' : <><Check size={14} aria-hidden="true" /> Confirmed by a person</>}
         </p>}
         {canAssign && <label className="field assignment-field">Assign within {ticket.team?.name}
-          <select className="control" value={ticket.assignee?.id ?? ''} disabled={busy || members.isPending}
+          <select className="control" value={ticket.assignee?.id ?? ''} disabled={busy || !members.data?.length}
             onChange={event => { if (event.target.value) action('assign', 'Ticket assigned', { assigneeId: Number(event.target.value) }) }}>
-            <option value="">Choose an assignee</option>
+            <option value="">{members.isPending ? 'Loading members…' : members.data?.length ? 'Choose an assignee' : 'No assignees available'}</option>
             {members.data?.map((member, index) => <option key={member.id} value={member.id}>
               {member.fullName} · {member.openTickets} open{member.available ? '' : ' · Away'}{index === 0 ? ' · Fewest open tickets' : ''}
             </option>)}
@@ -116,7 +116,13 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
           {prediction.urgencyReasons.length > 0 && <ul className="reason-list">{prediction.urgencyReasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
         </>}
         {changeable && <div className="form-stack workflow-fields">
-          <label className="field">Category<select className="control" value={categoryId} onChange={event => {
+          {(categories.isPending || teams.isPending) && <p role="status">Loading categories and teams…</p>}
+          {(categories.isError || teams.isError) && <p role="alert">Categories or teams could not load.{' '}
+            <button className="text-link" type="button" onClick={() => {
+              if (categories.isError) void categories.refetch()
+              if (teams.isError) void teams.refetch()
+            }}>Try again</button></p>}
+          <label className="field">Category<select className="control" value={categoryId} disabled={!categories.data?.length} onChange={event => {
             const id = Number(event.target.value)
             setCategory(id)
             setTeam(categories.data?.find(category => category.id === id)?.defaultTeamId ?? 0)
@@ -127,7 +133,7 @@ export function TriagePanel({ ticket, prediction, session, action, busy }: {
           <label className="field">Priority<select className="control" value={priority} onChange={event => setPriority(event.target.value as Priority)}>
             {priorities.map(value => <option key={value}>{value}</option>)}
           </select></label>
-          <label className="field">Team<select className="control" value={teamId} onChange={event => setTeam(Number(event.target.value))}>
+          <label className="field">Team<select className="control" value={teamId} disabled={!teams.data?.length} onChange={event => setTeam(Number(event.target.value))}>
             <option value={0}>Use category mapping</option>
             {teams.data?.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
           </select></label>

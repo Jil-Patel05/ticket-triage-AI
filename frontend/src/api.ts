@@ -53,6 +53,18 @@ export class ApiError extends Error {
   }
 }
 
+const errorMessages: Record<number, string> = {
+  400: 'Check the information you entered and try again.',
+  401: 'Sign in and try again.',
+  403: 'You do not have access to this action. Check that you signed in with the right account.',
+  404: 'This item could not be found. Return to the list and choose another item.',
+  409: 'Refresh the latest information and try again.',
+  429: 'Too many requests. Wait a moment and try again.',
+  502: 'The support service is unavailable. Try again in a moment.',
+  503: 'The support service is unavailable. Try again in a moment.',
+  504: 'The support service did not respond in time. Try again in a moment.',
+}
+
 export async function api<T>(path: string, options: {
   token?: string; method?: string; body?: unknown; signal?: AbortSignal; idempotencyKey?: string
 } = {}): Promise<T> {
@@ -69,12 +81,18 @@ export async function api<T>(path: string, options: {
     throw new ApiError(0, 'Could not connect. Check your connection and try again.')
   })
   if (!response.ok) {
-    const problem = await response.json().catch(() => ({}))
+    const problem = await response.json().catch(() => null)
     if (response.status === 401 && options.token) window.dispatchEvent(new Event('triage-session-expired'))
-    throw new ApiError(response.status, problem.detail ?? 'The request failed. Try again.', problem.fields)
+    const detail = typeof problem?.detail === 'string' && problem.detail.trim()
+    throw new ApiError(response.status, detail || errorMessages[response.status] || 'The request failed. Try again.', problem?.fields)
   }
   const content = await response.text()
-  return content ? JSON.parse(content) : undefined as T
+  if (!content) return undefined as T
+  try {
+    return JSON.parse(content)
+  } catch {
+    throw new ApiError(response.status, 'The support service sent an unreadable response. Refresh the page and try again.')
+  }
 }
 
 export function searchTickets(mode: SearchMode, query: string, token: string, signal?: AbortSignal, limit = 10) {
