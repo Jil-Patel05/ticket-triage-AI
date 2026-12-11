@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @Profile("api")
-@RequestMapping("/api/public/help/articles")
+@RequestMapping("/api/public/help")
 class PublicHelpController {
     private final HelpArticles articles;
     private final PeerRateLimit searches = new PeerRateLimit(180);
@@ -31,7 +31,7 @@ class PublicHelpController {
         this.articles = articles;
     }
 
-    @GetMapping
+    @GetMapping("/articles")
     List<HelpArticles.Summary> list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                     @RequestParam(required = false) HelpArticles.Topic topic,
                                     @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit,
@@ -40,12 +40,28 @@ class PublicHelpController {
         return articles.list(q.strip(), topic, limit);
     }
 
-    @GetMapping("/{slug}")
+    @GetMapping("/search")
+    List<HelpArticles.Summary> search(@RequestParam @Size(max = 200) String q,
+                                     @RequestParam(required = false) HelpArticles.Topic topic,
+                                     @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit,
+                                     HttpServletRequest request) {
+        searches.reserve(request.getRemoteAddr());
+        return articles.search(q.strip(), topic, limit);
+    }
+
+    @GetMapping("/suggest")
+    List<HelpArticles.Suggestion> suggest(@RequestParam @Size(max = 200) String q, HttpServletRequest request) {
+        searches.reserve(request.getRemoteAddr());
+        String query = q.strip();
+        return query.length() < 6 ? List.of() : articles.suggest(query);
+    }
+
+    @GetMapping("/articles/{slug}")
     HelpArticles.Article article(@PathVariable @Size(max = 120) String slug) {
         return articles.find(slug).orElseThrow(PublicHelpController::notFound);
     }
 
-    @PostMapping("/{slug}/feedback")
+    @PostMapping("/articles/{slug}/feedback")
     HelpArticles.FeedbackCounts feedback(@PathVariable @Size(max = 120) String slug,
                                          @Valid @RequestBody Feedback input, HttpServletRequest request) {
         feedback.reserve(request.getRemoteAddr());

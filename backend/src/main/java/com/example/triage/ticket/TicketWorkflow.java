@@ -206,23 +206,54 @@ class TicketWorkflow {
                 """).param("id", id).param("notes", notes == null || notes.isBlank() ? null : notes.strip(), Types.VARCHAR)
                 .update();
         notifications.requester(id, Kind.RESOLVED, user.fullName());
+        resolveLinkedDuplicates(id, user, customerMessage);
+    }
+
+    private void resolveLinkedDuplicates(long id, SignedInUser user, String customerMessage) {
+        var linked = jdbc.sql("""
+                WITH RECURSIVE duplicates(id) AS (
+                    SELECT id FROM tickets WHERE duplicate_of_id = :primary AND status = 'DUPLICATE'
+                    UNION
+                    SELECT t.id FROM tickets t JOIN duplicates d ON t.duplicate_of_id = d.id
+                    WHERE t.status = 'DUPLICATE'
+                )
+                UPDATE tickets SET status = 'RESOLVED', resolved_at = now(), updated_at = now(),
+                    customer_reply_pending = false
+                WHERE id IN (SELECT id FROM duplicates) AND status = 'DUPLICATE' RETURNING id
+                """).param("primary", id).query(Long.class).list();
+        for (long duplicate : linked) {
+            conversation.add(duplicate, user.id(), customerMessage, Visibility.PUBLIC);
+            notifications.requester(duplicate, Kind.RESOLVED, user.fullName());
+        }
     }
 
     void duplicate(long id, SignedInUser user, long otherId) {
         if (id == otherId) throw conflict("A ticket cannot duplicate itself.");
+        jdbc.sql("SELECT id FROM tickets WHERE id IN (:id, :target) ORDER BY id FOR NO KEY UPDATE")
+                .param("id", id).param("target", otherId).query(Long.class).list();
         var state = lock(id, user);
         requireOpen(state);
         requireTeam(user, state.teamId());
         String target = jdbc.sql("SELECT status FROM tickets WHERE id=:id").param("id", otherId).query(String.class)
                 .optional().orElseThrow(() -> missing("The related ticket could not be found."));
-        requireState(!"DUPLICATE".equals(target), "Choose the original ticket.");
+        requireState(!Set.of("DUPLICATE", "CANCELLED").contains(target), "Choose the original ticket.");
+        boolean resolved = Set.of("RESOLVED", "CLOSED").contains(target);
         boolean suggested = Boolean.TRUE.equals(jdbc.sql("""
                 SELECT EXISTS (SELECT 1 FROM ticket_similarities
                 WHERE ticket_id=:id AND similar_ticket_id=:other AND kind='DUPLICATE' AND NOT dismissed)
                 """).param("id", id).param("other", otherId).query(Boolean.class).single());
         jdbc.sql("""
-                UPDATE tickets SET status='DUPLICATE',duplicate_of_id=:other,triage_claim=NULL,updated_at=now() WHERE id=:id
-                """).param("id", id).param("other", otherId).update();
+                UPDATE tickets SET status = :status, duplicate_of_id = :other, triage_claim = NULL,
+                    resolved_at = CASE WHEN :resolved THEN now() ELSE NULL END,
+                    customer_reply_pending = false, updated_at = now() WHERE id = :id
+                """).param("id", id).param("other", otherId).param("resolved", resolved)
+                .param("status", resolved ? "RESOLVED" : "DUPLICATE").update();
+        if (resolved) {
+            String message = "The issue linked to this request has already been resolved.";
+            conversation.add(id, user.id(), message, Visibility.PUBLIC);
+            notifications.requester(id, Kind.RESOLVED, user.fullName());
+            resolveLinkedDuplicates(id, user, message);
+        }
         String confirmed = String.valueOf(otherId);
         feedback(id, predictionId(id), "DUPLICATE", suggested ? confirmed : null, confirmed, user.id());
     }

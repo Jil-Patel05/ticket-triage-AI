@@ -32,7 +32,7 @@ class AnalyticsController {
                        count(*) FILTER (WHERE routing_source = 'AI') AS auto_routed,
                        count(last_review.ticket_id) AS reviewed,
                        count(*) FILTER (WHERE last_review.accepted) AS accepted,
-                       count(*) FILTER (WHERE status = 'DUPLICATE') AS duplicates,
+                       count(*) FILTER (WHERE duplicate_of_id IS NOT NULL) AS duplicates,
                        COALESCE(avg(latest.latency_ms), 0) AS average_ms
                 FROM tickets LEFT JOIN latest ON latest.ticket_id = tickets.id
                 LEFT JOIN last_review ON last_review.ticket_id = tickets.id

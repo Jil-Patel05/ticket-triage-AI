@@ -85,7 +85,19 @@
 .request-status[data-code="RESOLVED"] { color: #1b673f; background: #e2f5ea; }
 .request-status:is([data-code="CLOSED"], [data-code="CANCELLED"]) { color: #52606c; background: #eef1f3; }
 
-.portal-raise { max-width: 740px; }
+.portal-raise-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1rem; align-items: start; }
+.portal-raise-grid > .customer-form { margin-block-start: 0; }
+.portal-featured-article { grid-column: 1 / -1; }
+.portal-featured-article:empty { position: absolute; }
+.portal-featured-article h2 { margin-top: 0; }
+.portal-suggestions { min-width: 0; }
+.portal-suggestions h2 { margin-top: 0; }
+.portal-suggestions ul { list-style: none; padding: 0; }
+.portal-suggestions li { border-top: 1px solid var(--line); padding-block: .8rem; overflow-wrap: anywhere; }
+.portal-suggestions li p { margin-block: .35rem .65rem; }
+@media (max-width: 50rem) {
+  .portal-raise-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .portal-impact { min-width: 0; }
 .portal-impact legend { margin-block-end: 8px; font-weight: 700; }
 .portal-impact > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

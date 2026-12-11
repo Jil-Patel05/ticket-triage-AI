@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, FlaskConical, Headset, Inbox, Keyboard, Moon, PanelLeftClose, Play,
-  PanelLeftOpen, Search, Sun, Users, LogOut,
+  PanelLeftOpen, Search, Sun, Users, LogOut, BookOpen, Megaphone,
 } from 'lucide-react'
 import { api, type Session, type StaffSession, type StaffUser } from '../api'
 import { IndexingProgress } from './IndexingProgress'
@@ -15,6 +15,8 @@ const adminSections = [
   { label: 'Analytics', icon: BarChart3, path: '/app/analytics' },
   { label: 'Evaluation', icon: FlaskConical, path: '/app/admin/evaluation' },
   { label: 'Demo', icon: Play, path: '/app/admin/demo' },
+  { label: 'Help articles', icon: BookOpen, path: '/app/admin/help' },
+  { label: 'Service notices', icon: Megaphone, path: '/app/admin/announcements' },
 ]
 
 const themePreference = window.matchMedia('(prefers-color-scheme: dark)')

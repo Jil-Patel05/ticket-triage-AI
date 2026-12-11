@@ -23,6 +23,7 @@ class HelpArticleSeeder implements ApplicationRunner {
     @Override
     @Transactional(rollbackFor = IOException.class)
     public void run(ApplicationArguments args) throws IOException {
+        if (jdbc.sql("INSERT INTO help_article_seed VALUES (true) ON CONFLICT DO NOTHING").update() == 0) return;
         try (var resource = new ClassPathResource("data/help_articles.csv").getInputStream();
              var rows = new CsvMapper().readerFor(SeedArticle.class)
                      .with(CsvSchema.emptySchema().withHeader()).<SeedArticle>readValues(resource)) {
