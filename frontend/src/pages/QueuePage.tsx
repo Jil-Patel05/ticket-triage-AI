@@ -61,7 +61,7 @@ function TicketRow({ ticket }: { ticket: Ticket }) {
   )
 }
 
-export function QueuePage({ session }: { session: StaffSession }) {
+export function QueuePage({ session, characterShortcuts }: { session: StaffSession; characterShortcuts: boolean }) {
   const [params, setParams] = useSearchParams()
   const availableTabs = tabs.filter((tab) => tab.id !== 'team' || session.user.teamId !== null)
   const tab = availableTabs.find(({ id }) => id === params.get('tab'))?.id ?? 'all'
@@ -76,6 +76,7 @@ export function QueuePage({ session }: { session: StaffSession }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const activeFilters = ['categoryId', 'priority', 'teamId', 'assignee', 'status', 'customerReplied', 'requesterId'].filter(key => params.get(key)).length
   const table = useRef<HTMLTableElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const client = useQueryClient()
   const [notice, setNotice] = useState<{ id: number; text: string; undo: boolean } | null>(null)
   const queueKey = ['tickets', queryString]
@@ -149,6 +150,7 @@ export function QueuePage({ session }: { session: StaffSession }) {
     return () => window.clearTimeout(timer)
   }, [notice])
   useEffect(() => {
+    if (!characterShortcuts) return
     function shortcut(event: KeyboardEvent) {
       if (ignoreLetterShortcut(event)) return
       const links = Array.from(table.current?.querySelectorAll<HTMLAnchorElement>('a.ticket-link') ?? [])
@@ -167,8 +169,7 @@ export function QueuePage({ session }: { session: StaffSession }) {
         (!ticket.team || sameTeam || session.user.role === 'ADMIN')) {
         event.preventDefault()
         mutate({ id: ticket.id, path: 'accept' })
-        const nextLink = links[selected + 1] ?? links[selected - 1]
-        nextLink?.focus()
+        if (tab === 'review') (links[selected + 1] ?? links[selected - 1] ?? heading.current)?.focus()
       } else if (key === 'm' && ticket.status === 'ROUTED' && sameTeam) {
         event.preventDefault()
         mutate({ id: ticket.id, path: 'claim' })
@@ -176,11 +177,11 @@ export function QueuePage({ session }: { session: StaffSession }) {
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [result, session.user, isPending, mutate])
+  }, [characterShortcuts, result, session.user, isPending, mutate, tab])
   return (
     <>
       <div className="page-heading">
-        <h1>Tickets</h1>
+        <h1 ref={heading} tabIndex={-1}>Tickets</h1>
         <Link className="button primary" to="/app/tickets/new"><Plus size={18} aria-hidden="true" />New ticket</Link>
       </div>
       {notice && <div className="workflow-notice button-row">
@@ -189,6 +190,8 @@ export function QueuePage({ session }: { session: StaffSession }) {
           onClick={() => mutate({ id: notice.id, path: 'accept/undo' })}>Undo</button>}
       </div>}
       {ticketAction.error && <p className="workflow-notice error-text" role="alert">{ticketAction.error.message}</p>}
+      {incidents.isError && <p className="workflow-notice" role="status">Incident status could not load.{' '}
+        <button className="text-link" type="button" onClick={() => incidents.refetch()}>Try again</button></p>}
       {(incident || params.has('incidentId')) && <div className="incident-banner">
         <TriangleAlert size={20} aria-hidden="true" />
         <span>{incident ? `Possible incident: ${incident.ticketIds.length} similar tickets in ${incident.windowMinutes} minutes` : 'Incident filter'}</span>

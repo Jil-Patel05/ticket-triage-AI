@@ -35,7 +35,7 @@ services:
     image: ollama/ollama:latest
     environment:
       LLAMA_ARG_REPACK: ${OLLAMA_REPACK_WEIGHTS:-1}
-      LLAMA_ARG_THREADS: ${OLLAMA_CPU_THREADS:--1}
+      LLAMA_ARG_THREADS: ${OLLAMA_CPU_THREADS:-2}
     ports: ["127.0.0.1:11434:11434"]
     volumes:
       - ollama:/root/.ollama
@@ -54,7 +54,15 @@ services:
       OLLAMA_HOST: http://ollama:11434
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       CHAT_MODEL: ${CHAT_MODEL:-llama3.2:3b}
-    entrypoint: ["/bin/sh", "-ec", "ollama pull \"$$EMBEDDING_MODEL\" && ollama pull \"$$CHAT_MODEL\""]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        pull_model() {
+          ollama pull "$$1" || { sleep 3; ollama pull "$$1"; }
+        }
+        pull_model "$$EMBEDDING_MODEL"
+        pull_model "$$CHAT_MODEL"
     restart: "no"
 
   api:
@@ -102,6 +110,12 @@ services:
       AUTO_CLOSE_DAYS: ${AUTO_CLOSE_DAYS:-7}
       AUTO_CLOSE_INTERVAL_MS: ${AUTO_CLOSE_INTERVAL_MS:-60000}
     ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://localhost:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 4s
+      start_period: 75s
+      retries: 12
 
   worker:
     image: triage-backend
@@ -116,7 +130,7 @@ services:
     build: ./frontend
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
         restart: true
     ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:80"]
 

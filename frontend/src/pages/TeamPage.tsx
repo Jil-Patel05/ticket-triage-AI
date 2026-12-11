@@ -42,7 +42,7 @@ export function TeamPage({ session }: { session: StaffSession }) {
       {teamId && members.isPending && <p role="status">Loading members…</p>}
       {members.isError && <p role="alert">{members.error.message} <button className="button" onClick={() => members.refetch()}>Retry</button></p>}
       {members.data?.length === 0 && <p>No members on this team.</p>}
-      {Boolean(members.data?.length) && <div className="report-scroll"><table>
+      {Boolean(members.data?.length) && <div className="report-scroll" role="region" aria-label="Team members" tabIndex={0}><table>
         <thead><tr><th scope="col">Name</th><th scope="col">Availability</th><th scope="col">Open tickets</th></tr></thead>
         <tbody>{members.data?.map(member => <tr key={member.id}><th scope="row">{member.fullName}</th>
           <td>{member.available ? 'Available' : 'Away'}</td><td>{member.openTickets}</td></tr>)}</tbody>
@@ -61,8 +61,8 @@ export function TeamPage({ session }: { session: StaffSession }) {
           <select name="assignee" className="control" aria-label={`Assignee for ticket ${ticket.id}`} required defaultValue=""
             disabled={assign.isPending || !members.data?.length}>
             <option value="">Choose an assignee</option>
-            {members.data?.map(member => <option key={member.id} value={member.id}>
-              {member.fullName} · {member.openTickets} open{member.available ? '' : ' · Away'}
+            {members.data?.map((member, index) => <option key={member.id} value={member.id}>
+              {member.fullName} · {member.openTickets} open{member.available ? '' : ' · Away'}{index === 0 ? ' · Fewest open tickets' : ''}
             </option>)}
           </select>
           <button className="button" disabled={assign.isPending || !members.data?.length}>Assign</button>

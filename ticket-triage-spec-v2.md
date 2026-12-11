@@ -1134,6 +1134,7 @@ spring:
 | `INCIDENT_WINDOW_MIN` / `INCIDENT_MIN_TICKETS` | 30 / 3 | Incident detection |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIMENSIONS` | nomic-embed-text / 768 | Must match the DB column |
 | `CHAT_MODEL` | llama3.2:3b | Triage LLM |
+| `OLLAMA_CPU_THREADS` | 2 | CPU threads for Ollama's model runner |
 | `WORKER_CONCURRENCY` | 1 | Parallel messages per worker (Ollama on CPU gains little from more) |
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | see `.env.example` | Broker credentials |
 
@@ -1279,12 +1280,12 @@ Team page, availability toggle, demo mode, keyboard shortcuts, dark theme, error
 
 ## 19. Demo script (3-4 minutes, for interviews)
 
-1. Open `/submit` (not logged in) and create: *"Can't sign in after changing my password, keeps saying session expired"*. The requester sees only the ticket number.
-2. Log in as an agent. The ticket shows "Triaging", then fills in: Login and authentication, 6 of 7 similar tickets agree (**evidence strip**), team Identity and Access, a suggested resolution from a similar resolved ticket.
+1. Open `/submit`. Sign in as a demo requester when prompted, then raise a request with the title *"Can't sign in after changing my password, keeps saying session expired"*. Keep the request number for the staff walkthrough. The requester can track progress in **My requests**.
+2. In a separate browser window, sign in as an agent and open the ticket by its number. Watch it move through triage, then inspect the category, the vote in the **evidence strip**, the suggested team and any past resolutions. The results depend on the selected model and labeled examples.
 3. Open the RabbitMQ UI for a moment to show the message that carried this ticket.
-4. Open the command palette and search "authentication failing": matches that share no keywords. Flip to keyword mode to show the difference.
-5. Admin: **Send sample tickets**. A burst of outage tickets arrives, the **incident banner** appears and priority rises to P1, routed to SRE and Infrastructure.
-6. As the team lead, assign one to an agent using the workload dropdown ("Fewest open tickets"). As an agent, **Release to team**.
+4. Open the command palette and search "authentication failing". Open the full results and switch to **Keyword** to compare the same query.
+5. As admin, select **Send sample tickets**. A burst of outage tickets arrives and the **incident banner** appears. Open the incident ticket to see the P1 recommendation and the suggested SRE and Infrastructure team. A ticket in **Needs review** shows these suggestions until a staff member confirms them.
+6. If the incident ticket needs review, confirm its category and team first. As the SRE team lead, assign it from **Team** using the workload dropdown. Sign in as the assigned agent and select **Release to team**.
 7. Override one wrong prediction (category and team); show it counted in analytics (override rate, top confusions, team moves).
 8. Open the Evaluation page: strategy comparison, team routing accuracy, the duplicate threshold sweep, and explain how you chose the thresholds.
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   BarChart3, FlaskConical, Headset, Inbox, Keyboard, Moon, PanelLeftClose, Play,
@@ -63,13 +63,17 @@ export function Brand() {
   )
 }
 
-export function Shell({ session, onSignOut, onSessionChange }: {
+export function Shell({ session, onSignOut, onSessionChange, characterShortcuts, onCharacterShortcutsChange }: {
   session: StaffSession; onSignOut: () => void; onSessionChange: (session: Session) => void
+  characterShortcuts: boolean; onCharacterShortcutsChange: (enabled: boolean) => void
 }) {
   const { user, token } = session
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 47.999rem)').matches)
   const dialog = useRef<HTMLDialogElement>(null)
   const help = useRef<HTMLDialogElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const { pathname } = useLocation()
+  const previousPath = useRef(pathname)
   const client = useQueryClient()
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const initials = user.fullName.split(' ').slice(0, 2).map((name) => name[0]).join('')
@@ -85,15 +89,21 @@ export function Shell({ session, onSignOut, onSessionChange }: {
   }
 
   useEffect(() => {
+    if (previousPath.current !== pathname) main.current?.focus()
+    previousPath.current = pathname
+  }, [pathname])
+
+  useEffect(() => {
     function shortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.repeat || help.current?.open) return
       const commandKey = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k'
-      const searchKey = event.key === '/' && !ignoreLetterShortcut(event)
-      if (event.key === '?' && !ignoreLetterShortcut(event)) {
+      const characterKey = characterShortcuts && !ignoreLetterShortcut(event)
+      if (event.key === '?' && characterKey) {
         event.preventDefault()
         help.current?.showModal()
+        return
       }
-      if (help.current?.open) return
-      if (commandKey || searchKey) {
+      if ((commandKey && (!document.querySelector('dialog[open]') || dialog.current?.open)) || (event.key === '/' && characterKey)) {
         event.preventDefault()
         if (dialog.current?.open) dialog.current.close()
         else dialog.current?.showModal()
@@ -101,7 +111,7 @@ export function Shell({ session, onSignOut, onSessionChange }: {
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [])
+  }, [characterShortcuts])
 
   return (
     <div className="shell" data-collapsed={collapsed}>
@@ -145,6 +155,7 @@ export function Shell({ session, onSignOut, onSessionChange }: {
             className="icon-button"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-controls="sidebar"
+            aria-expanded={!collapsed}
             onClick={() => setCollapsed(!collapsed)}
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
@@ -176,13 +187,15 @@ export function Shell({ session, onSignOut, onSessionChange }: {
           </div>
         </header>
         <IndexingProgress token={token} />
-        <main className="workspace mx-auto" id="main" tabIndex={-1}>
+        <main className="workspace mx-auto" id="main" ref={main} tabIndex={-1}>
           <Outlet />
         </main>
       </div>
       <SearchPalette dialog={dialog} token={token} role={user.role} />
       <dialog className="palette shortcut-dialog" ref={help} aria-labelledby="shortcut-title">
         <h2 id="shortcut-title">Keyboard shortcuts</h2>
+        <label className="checkbox-field"><input type="checkbox" checked={characterShortcuts}
+          onChange={event => onCharacterShortcutsChange(event.target.checked)} />Enable single-key shortcuts</label>
         <dl className="shortcut-list">
           <div><dt><kbd>Ctrl / ⌘</kbd> + <kbd>K</kbd> or <kbd>/</kbd></dt><dd>Search and commands</dd></div>
           <div><dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next / previous ticket</dd></div>

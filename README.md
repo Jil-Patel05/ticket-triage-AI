@@ -10,9 +10,11 @@ Start Docker Desktop in Linux container mode, then run from the project root.
 docker compose up --build
 ```
 
-Allow at least 8 GB of memory for Docker. On the first run, Docker downloads the service images and Ollama downloads the models. Named volumes retain the models, database and RabbitMQ data. The `ollama-init` container exits with code 0 after both model pulls finish. Compose uses local development defaults. Copy `.env.example` to `.env` if you want to override them.
+Allow at least 8 GB of memory for Docker. On the first run, Docker downloads the service images and Ollama downloads the models. Named volumes retain the models, database and RabbitMQ data. The `ollama-init` container retries a failed model pull once and exits with code 0 after both model pulls finish. If initialization still fails, use `docker compose logs ollama-init` to check the cause before rerunning Compose. Copy `.env.example` to `.env` to override the local development defaults.
 
-If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port. Set `CHAT_MODEL=llama3.2:1b` for a smaller CPU-only model.
+If another app uses port 3000, 5432 or 8080, set `FRONTEND_PORT`, `POSTGRES_PORT` or `API_PORT` in `.env` to an available port. Ollama uses two CPU threads by default to limit contention during indexing. Change `OLLAMA_CPU_THREADS` to suit your machine, or set `CHAT_MODEL=llama3.2:1b` for a smaller model.
+
+The frontend starts after the API finishes startup and seeds the demo accounts. Ticket indexing continues in the background.
 
 | Open | What to check |
 | --- | --- |
@@ -89,13 +91,14 @@ The Docker checks on 6 December 2026 covered interruption after a worker claimed
 
 ## Demo walkthrough
 
-1. Sign in as the demo requester and use **Raise a request** to report a sign-in problem. Open **My requests** and follow the tracker and activity.
-2. Sign in as staff in a separate browser window and find the ticket. After triage, confirm its team and assign it. In **Conversation**, add an internal note, then send a public reply with **Wait for customer** checked. Reply from the requester portal and verify that the status returns to **In progress** and the ticket appears under **Customer replied**.
-3. Sign in as the admin, open **Demo**, and send four sample tickets. The first four describe the same dashboard outage. Watch the queue for the incident banner and P1 escalation.
-4. Sign in as `lead.sre@acmecloud.test`, open **Team**, and assign a routed incident ticket. The assigned agent can release it back to the team. Use the account menu to change availability.
-5. As admin, change a predicted category and team. Open **Analytics** to see the feedback reflected in category confusions and team moves. Open **Evaluation** to compare strategies, thresholds, retrieval recall and latency.
+1. Open `/submit`, sign in as `ravi@customer.test`, and raise a request titled `Can't sign in after changing my password, keeps saying session expired`. Describe what happened and keep the request number. Open **My requests** to see the tracker.
+2. Sign in as staff in a separate browser window. Find the ticket by its title in **Tickets**. After triage, open the evidence strip and past resolutions. Confirm its team and assign it. In **Conversation**, send a public reply with **Wait for customer** checked. Reply from the requester portal and check **Customer replied** in the staff queue.
+3. Open RabbitMQ management to see the triage queue, then open the staff command palette and search `authentication failing`. Open the full results and select **Keyword** to compare the same query.
+4. Sign in as admin, open **Demo**, and send four sample tickets about the same dashboard outage. Open **View ticket queue** and watch for the incident banner and P1 escalation. Return to **Demo** to see the batch progress. Confirm the SRE team if the ticket is still in **Needs review**.
+5. Sign in as `lead.sre@acmecloud.test`, open **Team**, and assign a routed incident ticket using the workload dropdown. Sign in as the assigned agent and select **Release to team**. Use the account menu to change availability and check the member list as the lead.
+6. As admin, change a predicted category and team. Open **Analytics** to see the feedback in category confusions and team moves. Open **Evaluation** for strategy comparison, team routing, threshold sweeps, and latency. The benchmark can run ahead of the demo once the training tickets finish indexing.
 
-Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A** to accept suggestions, **M** to claim an eligible ticket, and **?** for keyboard help. Accepting suggestions offers an undo for five seconds.
+Press **J** or **K** in the queue to focus a ticket, **Enter** to open it, **A** to accept suggestions, **M** to claim an eligible ticket, and **?** for keyboard help. Open **Keyboard shortcuts** in the header to turn off the single-key shortcuts. Ctrl/Cmd+K still opens the command palette. Accepting suggestions offers an undo for five seconds.
 
 [Watch the short demo GIF](docs/triage-demo.gif)
 
@@ -108,6 +111,8 @@ Chrome Lighthouse scored the ticket queue and ticket detail 100 for accessibilit
 On 6 December 2026, `docker compose up --build -d` started a fresh checkout with empty PostgreSQL and RabbitMQ volumes, the cached CPU demo models, and alternate local ports. The worker indexed all 400 seed tickets. Admin sign-in, the public requester form, and the RabbitMQ queues passed the startup checks.
 
 The v2 recheck covered field-level validation, role and team restrictions, queue filters, assignment, resolution, and duplicate feedback. RabbitMQ acknowledged two replayed messages without producing another prediction and sent an invalid diagnostic message through the triage dead-letter queue.
+
+The 11 December 2026 Phase 5 check started from a clean project export, indexed all 410 seed and demo requests, and ran the 120-ticket kNN evaluation. It covered signed-in submission, the evidence strip, the outage drill, assignment and release, availability, and analytics feedback. Lighthouse accessibility scored 100 on the staff queue and ticket detail in both themes.
 
 ## Evaluation
 

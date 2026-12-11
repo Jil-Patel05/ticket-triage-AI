@@ -1,25 +1,32 @@
 import { useState } from 'react'
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api, type Category, type Session, type Team, type TicketDetail } from '../api'
 import { PriorityBadge, StatusBadge } from '../components/TicketLabels'
 
-export function DemoPage({ session }: { session: Session }) {
+export function DemoPage({ session, ticketIds, onBatchSent }: {
+  session: Session; ticketIds: number[]; onBatchSent: (ids: number[]) => void
+}) {
   const { token } = session
   const client = useQueryClient()
   const [count, setCount] = useState(4)
   const send = useMutation({
     mutationFn: () => api<{ ticketIds: number[] }>('/admin/demo/send', { token, method: 'POST', body: { count } }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['tickets'] }),
+    onSuccess: ({ ticketIds }) => {
+      onBatchSent(ticketIds)
+      void client.invalidateQueries({ queryKey: ['tickets'] })
+      void client.invalidateQueries({ queryKey: ['incidents'] })
+    },
   })
-  const tickets = useQueries({ queries: (send.data?.ticketIds ?? []).map(id => ({
+  const tickets = useQueries({ queries: ticketIds.map(id => queryOptions({
     queryKey: ['ticket', String(id)],
-    queryFn: () => api<TicketDetail>(`/tickets/${id}`, { token }),
-    refetchInterval: ({ state }: { state: { data?: TicketDetail } }) =>
-      !state.data || ['NEW', 'TRIAGING'].includes(state.data.ticket.status) ? 3000 : false as const,
+    queryFn: ({ signal }) => api<TicketDetail>(`/tickets/${id}`, { token, signal }),
+    refetchInterval: ({ state }) => !state.error &&
+      (!state.data || ['NEW', 'TRIAGING'].includes(state.data.ticket.status)) ? 3000 : false,
   })) })
   const finished = tickets.filter(query => query.data &&
     !['NEW', 'TRIAGING'].includes(query.data.ticket.status)).length
+  const failed = tickets.filter(query => query.data?.ticket.status === 'TRIAGE_FAILED').length
   return <section className="report-page">
     <h1>Demo</h1>
     <section className="report-card">
@@ -28,18 +35,27 @@ export function DemoPage({ session }: { session: Session }) {
       <form className="button-row demo-form" onSubmit={event => { event.preventDefault(); send.mutate() }}>
         <label className="filter-field">Ticket count<input className="control" type="number" min={1} max={20}
           required value={count || ''} onChange={event => setCount(Number(event.target.value))} /></label>
-        <button className="button primary" disabled={send.isPending}>Send sample tickets</button>
+        <button className="button primary" disabled={send.isPending}>{send.isPending ? 'Sending sample tickets…' : 'Send sample tickets'}</button>
       </form>
       {send.isError && <p role="alert">{send.error.message}</p>}
-      {send.data && <>
-        <p role="status">{finished} of {tickets.length} tickets finished triage</p>
-        <ul className="related-tickets">{send.data.ticketIds.map((id, index) => {
+      {ticketIds.length > 0 && <>
+        <div className="button-row">
+          <p role="status">{finished} of {ticketIds.length} tickets finished triage{failed > 0 && ` · ${failed} failed`}</p>
+          <Link className="text-link" to="/app/tickets">View ticket queue</Link>
+        </div>
+        <ul className="related-tickets">{ticketIds.map((id, index) => {
           const query = tickets[index]
-          const ticket = query?.data?.ticket
+          const ticket = query.data?.ticket
+          const suggested = ticket?.status === 'NEEDS_REVIEW' ? query.data?.prediction : null
           return <li key={id} className="demo-ticket">
             <Link className="match-link" to={`/app/tickets/${id}`}>#{id}{ticket && ` ${ticket.title}`}</Link>
-            {ticket ? <><StatusBadge status={ticket.status} /><PriorityBadge priority={ticket.priority} urgent={ticket.isUrgent} /></>
-              : <span>{query?.isError ? 'Status unavailable' : 'Queued'}</span>}
+            {ticket ? <><StatusBadge status={ticket.status} />{suggested && <span>Suggested priority</span>}
+              <PriorityBadge priority={suggested?.priority ?? ticket.priority} urgent={suggested?.isUrgent ?? ticket.isUrgent} /></>
+              : !query.isError && <span>Queued</span>}
+            {query.isError && <span role="status">Status could not refresh.{' '}
+              <button className="text-link" type="button" disabled={query.isFetching} onClick={() => query.refetch()}>
+                Retry status for #{id}
+              </button></span>}
           </li>
         })}</ul>
       </>}
