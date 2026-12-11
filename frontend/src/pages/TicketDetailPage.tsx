@@ -250,8 +250,10 @@ function TicketDetail({ id, session, characterShortcuts }: { id?: string; sessio
                 }
               }}>
                 <label className="field">Message to customer<textarea className="control" value={customerMessage}
+                  aria-describedby="resolution-public-hint"
                   autoFocus required maxLength={5000} rows={4} readOnly={update.isPending}
                   onChange={event => setCustomerMessage(event.target.value)} /></label>
+                <p id="resolution-public-hint" className="report-meta">Linked duplicate requests also receive this public message.</p>
                 <label className="field">Internal resolution notes<textarea className="control" ref={notesField} value={notes}
                   maxLength={5000} rows={4} readOnly={update.isPending} onChange={event => setNotes(event.target.value)} /></label>
                 <AttachmentPicker upload={resolutionUpload} session={session} disabled={update.isPending} />

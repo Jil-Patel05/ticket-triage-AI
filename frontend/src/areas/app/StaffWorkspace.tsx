@@ -14,6 +14,8 @@ import { AnalyticsPage } from '../../pages/AnalyticsPage'
 import { EvaluationPage } from '../../pages/EvaluationPage'
 import { DemoPage } from '../../pages/DemoPage'
 import { TeamPage } from '../../pages/TeamPage'
+import { ManageHelpPage } from './ManageHelpPage'
+import { ManageNoticesPage } from './ManageNoticesPage'
 
 const TicketFormPage = lazy(() => import('../../pages/TicketFormPage').then(({ TicketFormPage: page }) => ({ default: page })))
 
@@ -37,6 +39,8 @@ export default function StaffWorkspace({ session, onSignOut, onSessionChange }: 
         <Route path="analytics" element={admin ? <AnalyticsPage session={session} /> : queue} />
         <Route path="admin/evaluation" element={admin ? <EvaluationPage session={session} /> : queue} />
         <Route path="admin/demo" element={admin ? <DemoPage session={session} ticketIds={demoTicketIds} onBatchSent={setDemoTicketIds} /> : queue} />
+        <Route path="admin/help" element={admin ? <ManageHelpPage session={session} /> : queue} />
+        <Route path="admin/announcements" element={admin ? <ManageNoticesPage session={session} /> : queue} />
         <Route path="team" element={session.user.role === 'AGENT' ? queue : <TeamPage session={session} />} />
         <Route path="tickets" element={<QueuePage session={session} characterShortcuts={characterShortcuts} />} />
         <Route path="tickets/new" element={ticketForm} />

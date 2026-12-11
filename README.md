@@ -26,11 +26,21 @@ The frontend starts after the API finishes startup and seeds the demo accounts. 
 | [Account](http://localhost:3000/portal/account) | Change a requester name or password. |
 | [Agent workspace](http://localhost:3000/app/tickets) | Sign in as staff, filter and page through the queue, and open a ticket. |
 | [Ticket search](http://localhost:3000/app/search) | Compare semantic and keyword results for the same query. |
+| [Manage help articles](http://localhost:3000/app/admin/help) | Create drafts, edit articles, and publish them as an admin. |
+| [Manage service notices](http://localhost:3000/app/admin/announcements) | Create, activate, and end notices as an admin. |
 | [API health](http://localhost:8080/actuator/health) | The API responds with `{"status":"UP"}`. |
 | [Swagger UI](http://localhost:8080/swagger-ui.html) | Sign in to get a JWT, then use **Authorize** for authenticated endpoints. |
 | [RabbitMQ management](http://localhost:15672) | Sign in with `triage` / `triage_rabbit_password` by default. |
 
-The public site includes a services section at `/#services`, a help center with shareable search and topic filters, and article pages under `/help/:slug`. The API seeds help content from `backend/src/main/resources/data/help_articles.csv` and uses PostgreSQL full-text search. Active service notices appear on the home page and in the requester portal. Contact details are placeholders.
+The public site includes a services section at `/#services`, a help center with shareable search and topic filters, and article pages under `/help/:slug`. The API seeds 12 articles from `backend/src/main/resources/data/help_articles.csv`. Help search uses pgvector with PostgreSQL full-text fallback. Try searching for `can't log in` to find sign-in and password articles. Active service notices appear on the home page and in the requester portal. Contact details are placeholders.
+
+The raise form suggests up to three articles after a short pause in typing. **This answered my question** clears the draft without creating a ticket, and admins can see how often requesters chose it in **Analytics**. Draft summary, details, and impact survive page reloads in the same browser tab. Files remain with the open form and can be reattached after a reload.
+
+Admins can save articles as drafts, publish or unpublish them, and manage service notices. Article saves queue a RabbitMQ `article.embed` job after commit. The existing worker stores vectors in the article index, and startup queues any missing vectors. Three failed attempts send a job to `article.embed.dlq`. Unpublished articles are visible only in the admin workspace. Resolving a primary request sends its public resolution message to linked duplicates and resolves them in the same transaction.
+
+[Portal demo GIF](docs/portal-phase-5-demo.gif) · [Semantic help search](docs/portal-phase-5-help-search.webp) · [Suggested articles](docs/portal-phase-5-suggestions.webp) · [Suggested articles on a phone](docs/portal-phase-5-suggestions-mobile.webp) · [Admin article library](docs/portal-phase-5-article-admin.webp)
+
+The Phase 5 mobile Lighthouse run scored 100 for accessibility on Home, Help Center, and My Requests, with performance scores of 93, 92, and 85 respectively. Browser smoke checks covered those pages, request detail, and the raise form at 360, 768, and 1280 pixels.
 
 [Phase 2 home page on desktop](docs/portal-phase-2-home.png) · [Phase 2 help center on a phone](docs/portal-phase-2-help-mobile.png)
 

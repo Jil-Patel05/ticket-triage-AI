@@ -55,7 +55,7 @@ export function useArticleList(query: string, topic: Topic | undefined, limit: n
   if (topic) params.set('topic', topic)
   return useQuery({
     queryKey: ['help-articles', query, topic, limit],
-    queryFn: ({ signal }) => api<ArticleSummary[]>(`/public/help/articles?${params}`, { signal }),
+    queryFn: ({ signal }) => api<ArticleSummary[]>(`/public/help/${query ? 'search' : 'articles'}?${params}`, { signal }),
   })
 }
 

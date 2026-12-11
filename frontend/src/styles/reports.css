@@ -25,6 +25,16 @@
 .report-card th, .report-card td { text-align: left; border-block-end: 1px solid var(--line); padding: .5rem; }
 .report-card th { font-weight: 650; }
 .report-page select.control { max-width: 20rem; }
+.admin-content-form { display: grid; gap: .9rem; margin-top: 1rem; max-width: 42rem; }
+.admin-content-form label { display: grid; gap: .3rem; }
+.admin-content-form .control { width: 100%; }
+.admin-content-form .admin-content-check { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.admin-content-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.admin-content-list { list-style: none; padding: 0; margin: .75rem 0 0; }
+.admin-content-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .65rem; padding-block: .65rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.admin-content-list p { margin: .25rem 0 0; }
+.admin-content-actions .button, .admin-content-list .button { min-height: 44px; }
 .matrix-match { background: var(--teal-soft); font-weight: 700; }
 .demo-form { align-items: end; }
 .demo-form input { max-width: 7rem; }

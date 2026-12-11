@@ -16,6 +16,8 @@ class RabbitConfig {
     static final String TRIAGE_DLQ = "ticket.triage.dlq";
     static final String EMBED_QUEUE = "ticket.embed";
     static final String EMBED_REQUESTED = "ticket.embed.requested";
+    static final String ARTICLE_EMBED_QUEUE = "article.embed";
+    static final String ARTICLE_EMBED_REQUESTED = "article.embed.requested";
 
     @Bean
     Declarables ticketTopology() {
@@ -31,10 +33,15 @@ class RabbitConfig {
                 .build();
         var triageDeadLetters = QueueBuilder.durable(TRIAGE_DLQ).build();
         var embedDeadLetters = QueueBuilder.durable("ticket.embed.dlq").build();
+        var articleDeadLetters = QueueBuilder.durable("article.embed.dlq").build();
+        var articles = QueueBuilder.durable(ARTICLE_EMBED_QUEUE)
+                .deadLetterExchange(deadLetters.getName()).deadLetterRoutingKey(articleDeadLetters.getName()).build();
 
-        return new Declarables(events, deadLetters, triage, embed, triageDeadLetters, embedDeadLetters,
+        return new Declarables(events, deadLetters, triage, embed, triageDeadLetters, embedDeadLetters, articles, articleDeadLetters,
                 BindingBuilder.bind(triage).to(events).with(CREATED),
                 BindingBuilder.bind(embed).to(events).with(EMBED_REQUESTED),
+                BindingBuilder.bind(articles).to(events).with(ARTICLE_EMBED_REQUESTED),
+                BindingBuilder.bind(articleDeadLetters).to(deadLetters).with(articleDeadLetters.getName()),
                 BindingBuilder.bind(triageDeadLetters).to(deadLetters).with(triageDeadLetters.getName()),
                 BindingBuilder.bind(embedDeadLetters).to(deadLetters).with(embedDeadLetters.getName()));
     }

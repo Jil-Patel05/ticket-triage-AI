@@ -4,7 +4,7 @@ import { ArticleListState, HelpSearch, helpUrl, topicLabel, topics, useArticleLi
 import { RaiseLink, usePageMetadata } from './SiteLayout'
 
 export function HelpPage({ session }: { session: Session | null }) {
-  usePageMetadata('Help center', 'Search AcmeCloud help articles by keyword or browse topics such as billing, account access, and integrations.')
+  usePageMetadata('Help center', 'Search AcmeCloud help articles or browse topics such as billing, account access, and integrations.')
   const [params] = useSearchParams()
   const query = (params.get('q') ?? '').trim().slice(0, 200)
   const topic = topics.find(([id]) => id === params.get('topic'))?.[0]

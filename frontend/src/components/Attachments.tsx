@@ -156,9 +156,9 @@ function FileChip({ session, file, remove }: { session: Session; file: Attachmen
           image.isError ? <span>Preview unavailable</span> : <span role="status">Loading preview…</span>}
       </div>}
       <div className="attachment-actions">
-        <button className="attachment-download" type="button" aria-label={`Download ${file.fileName}`}
-          disabled={downloading} onClick={download}>
-          <Download size={15} aria-hidden="true" /><span>{file.fileName}<small>{size}</small></span>
+        <button className="attachment-download" type="button" disabled={downloading} onClick={download}>
+          <Download size={15} aria-hidden="true" />
+          <span><span className="sr-only">Download </span>{file.fileName}<small>{size}</small></span>
         </button>
         {remove && <button className="attachment-remove" type="button" aria-label={`Remove ${file.fileName}`}
           onClick={() => remove(file.id)}><X size={17} aria-hidden="true" /></button>}

@@ -23,6 +23,11 @@ export function AnalyticsPage({ session }: { session: Session }) {
     queryKey: ['csat'], queryFn: ({ signal }) => api<Satisfaction>('/admin/csat/summary', { token: session.token, signal }),
     refetchInterval: 30000,
   })
+  const deflection = useQuery({
+    queryKey: ['help-deflection'],
+    queryFn: ({ signal }) => api<{ answeredWithArticle: number }>('/admin/help/deflection', { token: session.token, signal }),
+    refetchInterval: 30000,
+  })
   return <section className="report-page">
     <h1>Analytics</h1>
     {query.isPending && <p role="status">Loading analytics…</p>}
@@ -44,6 +49,12 @@ export function AnalyticsPage({ session }: { session: Session }) {
         <Changes title="Most common team moves" data={query.data.teamMoves} />
       </div>
     </>}
+    <section className="report-card">
+      <h2>Help article deflection</h2>
+      {deflection.isPending ? <p role="status">Loading article deflection…</p> : deflection.isError ? (
+        <p role="alert">{deflection.error.message} <button className="button" type="button" onClick={() => deflection.refetch()}>Try again</button></p>
+      ) : <p><strong>{deflection.data.answeredWithArticle}</strong> drafts ended with “This answered my question”.</p>}
+    </section>
     <section className="report-card">
       <h2>Customer satisfaction</h2>
       {ratings.isPending ? <p role="status">Loading ratings…</p> : ratings.isError ? (

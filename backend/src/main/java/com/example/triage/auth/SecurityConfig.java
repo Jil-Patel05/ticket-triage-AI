@@ -55,7 +55,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/demo").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/announcements/active",
-                                "/api/public/help/articles", "/api/public/help/articles/{slug}").permitAll()
+                                "/api/public/help/articles", "/api/public/help/articles/{slug}",
+                                "/api/public/help/search", "/api/public/help/suggest").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/help/articles/{slug}/feedback").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/api/me").authenticated()
