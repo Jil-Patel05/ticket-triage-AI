@@ -89,7 +89,7 @@ public class TicketSearch {
                     FROM ticket_embeddings origin JOIN ticket_embeddings e ON e.model = origin.model
                     JOIN tickets t ON t.id = e.ticket_id
                     WHERE origin.ticket_id = :id AND origin.model = :model AND t.id <> :id
-                      AND t.status = 'RESOLVED' AND btrim(t.resolution_notes) <> ''
+                      AND t.status IN ('RESOLVED', 'CLOSED') AND btrim(t.resolution_notes) <> ''
                       AND 1 - (e.embedding <=> origin.embedding) >= :similar
                     ORDER BY btrim(t.resolution_notes), score DESC, t.id
                 ) best

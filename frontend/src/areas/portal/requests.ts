@@ -1,3 +1,5 @@
+import type { Attachment } from '../../api'
+
 export type CustomerCode = 'RECEIVED' | 'WITH_TEAM' | 'IN_PROGRESS' | 'WAITING_ON_YOU' | 'RESOLVED' | 'CLOSED' | 'CANCELLED' | 'LINKED'
 export type CustomerStatus = { code: CustomerCode; label: string }
 export type TrackerStep = {
@@ -12,11 +14,13 @@ export const impacts = [
 export type Impact = typeof impacts[number]['code']
 export type Activity =
   | { type: 'STATUS'; at: string; label: string }
-  | { type: 'COMMENT'; at: string; author: { name: string; role: 'REQUESTER' | 'SUPPORT' }; body: string }
+  | { type: 'COMMENT'; at: string; author: { name: string; role: 'REQUESTER' | 'SUPPORT' }; body: string; attachments?: Attachment[] }
+export type Rating = { rating: number; comment: string | null; createdAt: string }
 export type PortalRequest = {
   id: number; title: string; description: string; impact?: Impact; status: CustomerStatus
   tracker: TrackerStep[]; createdAt: string; updatedAt: string; handledBy?: string
-  allowedActions: Array<'COMMENT' | 'CANCEL'>; timeline: Activity[]
+  allowedActions: Array<'COMMENT' | 'CANCEL' | 'CONFIRM_RESOLVED' | 'REOPEN' | 'RATE'>
+  attachments: Attachment[]; timeline: Activity[]; rating?: Rating
 }
 export type RequestRow = { id: number; title: string; status: CustomerStatus; updatedAt: string; latestActivity: string }
 export type RequestPage = { items: RequestRow[]; page: number; size: number; totalElements: number; totalPages: number }

@@ -3,6 +3,7 @@ import { ChevronDown, Headset, Menu } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Session } from '../../api'
 import { ServiceNotices } from './ServiceNotices'
+import { NotificationBell } from '../../components/NotificationBell'
 
 const raisePath = '/portal/new'
 export const supportEmail = 'support@acmecloud.example'
@@ -50,6 +51,7 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
                 <>
                   <NavLink to="/portal" end>My requests</NavLink>
                   <RaiseLink session={session} primary />
+                  {session && <NotificationBell session={session} />}
                   <details className="customer-avatar-menu" key={key}>
                     <summary aria-label="Account menu">
                       <span className="customer-avatar">{requester.fullName.trim().split(/\s+/, 2).map(name => name[0]).join('')}</span>

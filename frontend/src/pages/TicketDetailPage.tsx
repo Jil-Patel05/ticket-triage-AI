@@ -7,9 +7,14 @@ import { similarityLabel, StatusBadge, TicketTime } from '../components/TicketLa
 import { TriagePanel, type TicketAction } from '../components/TriagePanel'
 import { ignoreLetterShortcut } from '../shortcuts'
 import { StaffConversation } from '../areas/app/StaffConversation'
+import { AttachmentGallery, AttachmentPicker, useAttachmentUpload } from '../components/Attachments'
 
 export function TicketDetailPage({ session }: { session: StaffSession }) {
   const { id } = useParams()
+  return <TicketDetail key={id} id={id} session={session} />
+}
+
+function TicketDetail({ id, session }: { id?: string; session: StaffSession }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [notes, setNotes] = useState('')
   const [customerMessage, setCustomerMessage] = useState('')
@@ -18,10 +23,7 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
   const panel = useRef<HTMLElement>(null)
   const notesField = useRef<HTMLTextAreaElement>(null)
   const resolveDialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    setNotes(''); setCustomerMessage(''); setConfirmDelete(false); setUndoUntil(0); setTab('overview')
-    resolveDialog.current?.close()
-  }, [id])
+  const resolutionUpload = useAttachmentUpload(session)
   useEffect(() => {
     if (!undoUntil) return
     const timer = window.setTimeout(() => setUndoUntil(0), Math.max(0, undoUntil - Date.now()))
@@ -60,7 +62,10 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
     },
     onSuccess: async (_, { path }) => {
       setUndoUntil(path === 'accept' ? Date.now() + 5000 : 0)
-      if (path === 'resolve') resolveDialog.current?.close()
+      if (path === 'resolve') {
+        resolutionUpload.clear()
+        resolveDialog.current?.close()
+      }
       await Promise.all([
         client.invalidateQueries({ queryKey: ['ticket', id] }),
         client.invalidateQueries({ queryKey: ['tickets'] }),
@@ -155,6 +160,7 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
                   <div className="detail-meta"><TicketTime value={ticket.createdAt} detailed /></div>
                   <h2 id="ticket-description">Description</h2>
                   <p className="ticket-body">{ticket.description}</p>
+                  <AttachmentGallery session={session} files={result.attachments} />
                   {!result.requester && ticket.requesterName && <dl className="detail-facts"><div><dt>Requester</dt><dd>{ticket.requesterName}</dd></div>{ticket.requesterEmail && <div><dt>Email</dt><dd>{ticket.requesterEmail}</dd></div>}</dl>}
                 </section>
                 {ticket.resolutionNotes && <section className="queue-panel detail-panel" aria-labelledby="ticket-resolution"><h2 id="ticket-resolution">Resolution</h2><p className="ticket-body">{ticket.resolutionNotes}</p></section>}
@@ -223,10 +229,11 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
             <dialog className="queue-panel detail-panel staff-resolution-dialog" ref={resolveDialog} aria-labelledby="resolve-heading"
               onCancel={event => { if (update.isPending) event.preventDefault() }}>
               <h2 id="resolve-heading">Resolve ticket</h2>
-              <form className="form-stack" onSubmit={event => {
+              <form className="form-stack" onPaste={update.isPending ? undefined : resolutionUpload.paste} onSubmit={event => {
                 event.preventDefault()
-                if (!update.isPending && customerMessage.trim()) {
-                  action('resolve', 'Ticket resolved', { customerMessage: customerMessage.trim(), resolutionNotes: notes.trim() })
+                if (!update.isPending && !resolutionUpload.pending && customerMessage.trim()) {
+                  action('resolve', 'Ticket resolved', { customerMessage: customerMessage.trim(), resolutionNotes: notes.trim(),
+                    attachmentIds: resolutionUpload.files.map(file => file.id) })
                 }
               }}>
                 <label className="field">Message to customer<textarea className="control" value={customerMessage}
@@ -234,10 +241,11 @@ export function TicketDetailPage({ session }: { session: StaffSession }) {
                   onChange={event => setCustomerMessage(event.target.value)} /></label>
                 <label className="field">Internal resolution notes<textarea className="control" ref={notesField} value={notes}
                   maxLength={5000} rows={4} readOnly={update.isPending} onChange={event => setNotes(event.target.value)} /></label>
+                <AttachmentPicker upload={resolutionUpload} session={session} disabled={update.isPending} />
                 {update.error && update.variables?.path === 'resolve' && <p className="error-text" role="alert">{update.error.message}</p>}
                 <div className="button-row">
                   <button className="button" type="button" disabled={update.isPending} onClick={() => resolveDialog.current?.close()}>Cancel</button>
-                  <button className="button primary" type="submit" disabled={update.isPending || !customerMessage.trim()}>
+                  <button className="button primary" type="submit" disabled={update.isPending || resolutionUpload.pending || !customerMessage.trim()}>
                     {update.isPending ? 'Resolving…' : 'Resolve and send'}
                   </button>
                 </div>

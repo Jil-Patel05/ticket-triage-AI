@@ -58,7 +58,7 @@ class TriageConsumer {
         } catch (RuntimeException unavailable) {
             log.warn("Could not generate embedding for ticket {} ({})", id, unavailable.getClass().getSimpleName());
         }
-        var evidence = engine.evidence(input.title(), input.description(), index.vector(id).orElse(null), id, strategy, false);
+        var evidence = engine.evidence(input.title(), input.description(), index.vector(id).orElse(null), id, strategy, false, input.impact());
         var decision = engine.decide(evidence, strategy, incidents.detected(id));
         if (decision == null) throw new IllegalStateException("No triage strategy was available");
         if (store.finish(job.request(), job.claim(), strategy, decision, (int) ((System.nanoTime() - started) / 1_000_000))) {

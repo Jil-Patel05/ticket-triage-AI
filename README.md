@@ -32,7 +32,11 @@ The public site includes a services section at `/#services`, a help center with 
 
 [Phase 2 home page on desktop](docs/portal-phase-2-home.png) · [Phase 2 help center on a phone](docs/portal-phase-2-help-mobile.png)
 
-Requesters can submit requests, follow public status changes, reply to support, and cancel open requests. Staff can send public replies, add internal notes, and resolve a request with a message to the customer. Requester activity is scoped to the signed-in account. Attachments, notifications, reopening, and ratings are Phase 4 features.
+Requesters can submit and track requests, attach files, reply to support, and cancel open requests. Staff can send public replies, add internal notes, and resolve a request with a message to the customer. The notification bell refreshes every 20 seconds while the page is active. After resolution, requesters can confirm closure, reopen within the configured window, or rate their support once. Administrators see satisfaction ratings in **Analytics**.
+
+The API stores attachments on the `uploads` volume. Each request or reply accepts up to five files of 5 MB each by default. Supported files include PNG, JPEG, GIF, WebP, PDF, UTF-8 text, logs, CSV and JSON. Upload validation checks the file extension and contents, including the document structure for PDFs. Configure the limits with `MAX_FILE_MB` and `MAX_FILES_PER_MESSAGE`. Set `REOPEN_DAYS` to change the 14-day reopen window or `AUTO_CLOSE_DAYS` to change the seven-day automatic closure delay. The closure job checks once a minute by default (`AUTO_CLOSE_INTERVAL_MS`). Unsent uploads expire after one hour.
+
+[Phase 4 screenshot attachment](docs/portal-phase-4-attachments.png) · [Phase 4 notification bell](docs/portal-phase-4-notifications.png) · [Phase 4 mobile rating](docs/portal-phase-4-rating-mobile.png)
 
 [Phase 3 My requests on desktop](docs/portal-phase-3-my-requests.png) · [Phase 3 request detail on a phone](docs/portal-phase-3-request-detail-mobile.png)
 

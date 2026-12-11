@@ -40,7 +40,7 @@ public class TriageStore {
                 UPDATE tickets SET status='TRIAGING', triage_claim=:claim, updated_at=now(), triage_error=NULL
                 WHERE id=:id AND triage_run=:run
                   AND (status='NEW' OR (:resume AND status='TRIAGING' AND triage_claim=:claim))
-                RETURNING title,description
+                RETURNING title,description,impact
                 """).param("id", request.ticketId()).param("run", request.run()).param("claim", claim).param("resume", resume)
                 .query(Input.class).optional();
     }
@@ -99,6 +99,6 @@ public class TriageStore {
         }
     }
 
-    public record Input(String title, String description) {}
+    public record Input(String title, String description, String impact) {}
     private record Route(short id, short defaultTeamId) {}
 }

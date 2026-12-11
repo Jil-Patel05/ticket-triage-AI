@@ -1,5 +1,6 @@
 package com.example.triage.ticket;
 
+import com.example.triage.attachment.Attachments;
 import com.example.triage.auth.SignedInUser;
 import com.example.triage.messaging.TriageRequested;
 import com.example.triage.similarity.EmbeddingIndex;
@@ -34,10 +35,11 @@ class TicketService {
     private final Predictions predictions;
     private final Incidents incidents;
     private final JdbcClient jdbc;
+    private final Attachments attachments;
 
     TicketService(TicketRepository tickets, TeamDirectory directory, EmbeddingIndex index,
                   TicketSearch search, ApplicationEventPublisher events, Predictions predictions, Incidents incidents,
-                  JdbcClient jdbc) {
+                  JdbcClient jdbc, Attachments attachments) {
         this.tickets = tickets;
         this.directory = directory;
         this.index = index;
@@ -46,6 +48,7 @@ class TicketService {
         this.predictions = predictions;
         this.incidents = incidents;
         this.jdbc = jdbc;
+        this.attachments = attachments;
     }
 
     @Transactional
@@ -70,7 +73,9 @@ class TicketService {
         var prediction = ticket.status == Ticket.Status.NEW || ticket.status == Ticket.Status.TRIAGING
                 ? null : predictions.latest(id).orElse(null);
         return new TicketView.Detail(views(List.of(ticket)).getFirst(), prediction,
-                search.similar(id), search.resolutions(id), predictions.feedback(id), requester(ticket.requesterId));
+                search.similar(id), search.resolutions(id), predictions.feedback(id), requester(ticket.requesterId),
+                attachments.staffFiles(id).stream().filter(file -> file.commentId() == null)
+                        .map(Attachments.LinkedFile::info).toList());
     }
 
     @Transactional
