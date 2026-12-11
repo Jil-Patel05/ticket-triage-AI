@@ -10,6 +10,10 @@ import java.util.Locale;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.io.RandomAccessReadBuffer;
+import org.apache.pdfbox.pdfparser.PDFParser;
+import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,13 +34,7 @@ final class AttachmentType {
             if (type.startsWith("image/")) {
                 validateImage(extension.equals("jpg") ? "jpeg" : extension, bytes);
             } else if (extension.equals("pdf")) {
-                String header = new String(bytes, 0, Math.min(8, bytes.length), StandardCharsets.US_ASCII);
-                int tailOffset = Math.max(0, bytes.length - 1024);
-                String tail = new String(bytes, tailOffset, bytes.length - tailOffset, StandardCharsets.US_ASCII);
-                if (!header.matches("%PDF-[12]\\.[0-9]") || bytes.length < 9 || (bytes[8] != '\n' && bytes[8] != '\r')) {
-                    throw rejected();
-                }
-                if (!tail.stripTrailing().endsWith("%%EOF")) throw rejected();
+                validatePdf(bytes);
             } else {
                 String value = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
                 if (value.chars().anyMatch(character -> Character.isISOControl(character)
@@ -51,6 +49,28 @@ final class AttachmentType {
             throw invalid;
         } catch (IOException | RuntimeException invalid) {
             throw rejected();
+        }
+    }
+
+    private static void validatePdf(byte[] bytes) throws IOException {
+        String header = new String(bytes, 0, Math.min(8, bytes.length), StandardCharsets.US_ASCII);
+        int tailOffset = Math.max(0, bytes.length - 1024);
+        String tail = new String(bytes, tailOffset, bytes.length - tailOffset, StandardCharsets.US_ASCII);
+        if (!header.matches("%PDF-[12]\\.[0-9]") || bytes.length < 9 || (bytes[8] != '\n' && bytes[8] != '\r')
+                || !tail.stripTrailing().endsWith("%%EOF")) {
+            throw rejected();
+        }
+
+        try (var source = new RandomAccessReadBuffer(bytes);
+             var document = new PDFParser(source).parse(false)) {
+            var catalog = document.getDocumentCatalog().getCOSObject();
+            var pages = catalog.getCOSDictionary(COSName.PAGES);
+            if (!COSName.CATALOG.equals(catalog.getCOSName(COSName.TYPE))
+                    || pages == null || !COSName.PAGES.equals(pages.getCOSName(COSName.TYPE))) {
+                throw rejected();
+            }
+        } catch (InvalidPasswordException encrypted) {
+            // The cross-reference and encryption information parsed successfully. Keep the encrypted PDF as uploaded.
         }
     }
 
