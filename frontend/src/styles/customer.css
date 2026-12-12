@@ -43,7 +43,7 @@
 .customer-brand svg { color: var(--brand); }
 .customer-area .customer-nav .customer-menu { display: none; }
 
-.customer-main { flex: 1; padding-block: 64px; scroll-margin-block-start: 80px; }
+.customer-main { flex: 1; min-block-size: calc(100svh - 72px); padding-block: 64px; scroll-margin-block-start: 80px; }
 .customer-main h1, .customer-main h2 {
   font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
   font-weight: 750;

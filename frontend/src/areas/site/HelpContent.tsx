@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { api } from '../../api'
+import { useReducedMotion } from 'motion/react'
+import * as motion from 'motion/react-m'
+import { routeEase } from '../../components/SiteMotion'
 
 export const topics = [
   ['GETTING_STARTED', 'Getting started'],
@@ -60,15 +63,18 @@ export function useArticleList(query: string, topic: Topic | undefined, limit: n
 }
 
 export function ArticleRows({ articles, showTopic = false }: { articles: ArticleSummary[]; showTopic?: boolean }) {
+  const reduced = useReducedMotion()
   return (
     <ul className="help-article-list">
-      {articles.map(article => (
-        <li key={article.slug}>
+      {articles.map((article, index) => (
+        <motion.li key={article.slug} initial={false}
+          whileInView={reduced ? undefined : { opacity: [0, 1], y: [12, 0] }} viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.5, ease: routeEase, delay: Math.min(index, 6) * 0.06 }}>
           <Link className="help-article-row" to={`/help/${article.slug}`}>
             <span><strong>{article.title}</strong><span className="help-article-summary">{article.summary}</span></span>
             {showTopic && <span className="help-topic-label">{topicLabel(article.topic)}</span>}
           </Link>
-        </li>
+        </motion.li>
       ))}
     </ul>
   )

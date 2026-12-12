@@ -33,7 +33,7 @@ function RequestDetail({ id, session }: { id: string; session: Session }) {
   })
   const request = detail.data
   const canReply = Boolean(request?.allowedActions.includes('COMMENT'))
-  usePageMetadata(request?.title ?? 'Request details', 'See the status and conversation for your AcmeCloud support request.')
+  usePageMetadata(request ? `#${request.id} Request` : 'Request details', 'See the status and conversation for your Routewell support request.')
 
   useEffect(() => {
     if (focusReply.current && canReply && replyField.current) {

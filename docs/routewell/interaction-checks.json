@@ -1,0 +1,32 @@
+{
+  "errors": [],
+  "checks": [
+    "Hero trackers reach In progress and With our team",
+    "Navbar shrinks to 60px after scrolling",
+    "FAQ toggles with mouse and keyboard",
+    "Mobile menu opens; Escape closes it and returns focus",
+    "Help search preserves its query, route, and title",
+    "Reduced motion shows final tracker states and static parallax",
+    "Public site remains light under a dark OS preference",
+    {
+      "staffTicket": "/app/tickets/446",
+      "darkTheme": "Reversed logo",
+      "collapsedSidebar": "Routewell icon",
+      "title": "Ticket #446 | Routewell"
+    }
+  ],
+  "signedInTablet": [
+    {
+      "role": "Requester",
+      "width": 768,
+      "allNavigationLinksVisible": true,
+      "overflow": false
+    },
+    {
+      "role": "Agent",
+      "width": 768,
+      "allNavigationLinksVisible": true,
+      "overflow": false
+    }
+  ]
+}

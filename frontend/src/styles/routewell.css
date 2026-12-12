@@ -1,0 +1,104 @@
+.routewell-logo { display: inline-flex; align-items: center; flex: none; }
+.routewell-logo img { display: block; width: 176px; height: 40px; object-fit: contain; }
+.routewell-logo .routewell-logo-dark, .routewell-logo .routewell-logo-icon { display: none; }
+.brand { padding-inline: 18px; }
+.shell[data-collapsed="true"] .brand { padding-inline: 16px; }
+.shell[data-collapsed="true"] .routewell-logo-light, .shell[data-collapsed="true"] .routewell-logo-dark { display: none; }
+.shell[data-collapsed="true"] .routewell-logo-icon { display: block; width: 32px; height: 32px; }
+:root[data-theme="dark"] .shell:not([data-collapsed="true"]) .routewell-logo-light { display: none; }
+:root[data-theme="dark"] .shell:not([data-collapsed="true"]) .routewell-logo-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .shell:not([data-collapsed="true"]) .routewell-logo-light { display: none; }
+  :root:not([data-theme]) .shell:not([data-collapsed="true"]) .routewell-logo-dark { display: block; }
+}
+.customer-area { font-size: 17px; }
+.customer-container { width: min(1200px, calc(100% - 80px)); }
+.customer-main[data-portal="true"], .site-auth-grid { font-size: 16px; }
+.customer-main h1, .customer-main h2 { font-weight: 800; }
+.customer-area .customer-button { padding-inline: 18px; transition: transform 200ms var(--rw-ease); }
+.customer-area .customer-button:active:not(:disabled) { transform: scale(.97); }
+.customer-area .customer-button:disabled { cursor: not-allowed; }
+.customer-area .customer-header { z-index: 20; height: 72px; }
+.customer-header::after { content: ''; position: absolute; inset: 0; box-shadow: var(--rw-shadow-nav); opacity: 0; transition: opacity 200ms var(--rw-ease); pointer-events: none; }
+.customer-nav { min-height: 72px; gap: 56px; flex-wrap: nowrap; }
+.customer-nav nav { flex: 1; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+.customer-nav-links { display: flex; align-items: center; gap: 20px; flex-wrap: nowrap; font-size: 16px; }
+.customer-nav-links > a { display: inline-flex; align-items: center; min-height: 44px; }
+.customer-nav .customer-brand { min-height: 40px; flex: none; transform-origin: left center; transition: transform 200ms var(--rw-ease); }
+.customer-header[data-scrolled="true"] { height: 60px; }
+.customer-header[data-scrolled="true"]::after { opacity: 1; }
+.customer-header[data-scrolled="true"] .customer-nav { min-height: 60px; }
+.customer-header[data-scrolled="true"] .customer-brand { transform: scale(.85); }
+.customer-nav a:hover, .customer-nav a[aria-current="page"], .customer-nav a[aria-current="location"] { text-decoration: none; }
+.customer-nav-links > a:not(.customer-button) { position: relative; }
+.customer-nav-links > a:not(.customer-button)::after { content: ''; position: absolute; bottom: 5px; left: 0; right: 0; height: 2px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--rw-ease); }
+.customer-nav-links > a:not(.customer-button):is(:hover, :focus-visible, [aria-current])::after { transform: scaleX(1); }
+.customer-nav-links > a[aria-current] { font-weight: 700; }
+.customer-nav-account { gap: 16px; }
+.customer-avatar-menu { position: relative; }
+.customer-avatar-menu summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 4px; }
+.customer-avatar-menu summary::-webkit-details-marker { display: none; }
+.customer-avatar { display: grid; place-items: center; width: 36px; height: 36px; background: var(--brand-soft); border-radius: 999px; color: var(--brand-deep); font-weight: 700; }
+.customer-avatar-popover { position: absolute; right: 0; top: 100%; min-width: 144px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.customer-avatar-popover :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 44px; padding-inline: 8px; text-align: left; color: var(--brand-deep); cursor: pointer; }
+.customer-avatar-popover :is(a, button):hover { background: var(--brand-soft); }
+.customer-footer { padding-block: 40px 24px; }
+.customer-footer > .customer-container { display: grid; grid-template-columns: 1fr 2fr; gap: 32px 56px; align-items: start; }
+.customer-footer-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.customer-footer-columns nav, .customer-footer-legal { display: grid; align-content: start; justify-items: start; gap: 0; }
+.customer-footer-columns strong { margin-block-end: 8px; }
+.customer-footer-columns :is(a, span) { min-height: 44px; display: flex; align-items: center; }
+.customer-footer-legal span { color: var(--ink-soft); }
+.customer-footer-brand { display: inline-flex; width: fit-content; padding: 16px; margin: -16px; }
+.customer-footer-bottom { grid-column: 1 / -1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding-block-start: 16px; border-top: 1px solid var(--line); }
+.customer-footer-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
+.customer-footer-columns a, .site-service .customer-actions a, .site-section-link { position: relative; text-decoration: none; }
+.customer-footer-columns a::after, .site-service .customer-actions a::after, .site-section-link::after { content: ''; position: absolute; bottom: 6px; left: 0; right: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--rw-ease); }
+.customer-footer-columns a:is(:hover, :focus-visible)::after, .site-service .customer-actions a:is(:hover, :focus-visible)::after, .site-section-link:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+.customer-avatar-popover, .customer-area .notification-panel { box-shadow: var(--rw-shadow-float); }
+.customer-area .customer-empty { background: url('../assets/brand/hero/hero-city-far.svg') center bottom / auto 100px no-repeat var(--surface); padding-bottom: 100px; }
+.help-article-row strong { position: relative; display: inline-block; }
+.help-article-row strong::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--rw-ease); }
+.help-article-row:hover strong::after, .help-article-row:focus-visible strong::after { transform: scaleX(1); }
+.shell :focus-visible { outline-color: var(--teal); }
+.skip-link { z-index: 50; }
+
+@media (max-width: 1199px) and (min-width: 960px) {
+  .customer-nav { gap: 24px; }
+  .customer-nav-links { gap: 14px; font-size: 15px; }
+  .customer-nav-account { gap: 12px; }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .customer-container { width: calc(100% - 48px); }
+  .customer-nav { gap: 20px; }
+  .customer-nav-links { gap: 12px; font-size: 14px; }
+  .customer-nav .routewell-logo img { width: 150px; height: auto; }
+  .customer-nav .customer-button { padding-inline: 12px; }
+  .customer-nav:has(.customer-nav-account button) { flex-wrap: wrap; gap: 0; }
+  .customer-nav:has(.customer-nav-account button) .customer-menu { display: inline-flex; }
+  .customer-nav:has(.customer-nav-account button) nav { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 16px 24px; border-bottom: 1px solid var(--line); background: white; box-shadow: var(--rw-shadow-nav); }
+  .customer-nav:has(.customer-nav-account button) nav[data-expanded="true"] { display: grid; gap: 12px; }
+  .customer-nav:has(.customer-nav-account button) .customer-nav-links { flex-direction: column; align-items: stretch; gap: 0; font-size: 16px; }
+  .customer-nav:has(.customer-nav-account button) .customer-nav-links > a { min-height: 48px; }
+  .customer-nav:has(.customer-nav-account button) .customer-nav-account { padding-top: 12px; border-top: 1px solid var(--line); }
+  .customer-nav:has(.customer-nav-account button) .customer-avatar-popover,
+  .customer-nav:has(.customer-nav-account button) .notification-panel { position: static; }
+}
+@media (max-width: 767px) {
+  .customer-container { width: calc(100% - 32px); }
+  .customer-nav { flex-wrap: wrap; gap: 0; align-content: center; }
+  .customer-nav .routewell-logo img { width: 150px; height: auto; }
+  .customer-area .customer-nav .customer-menu { display: inline-flex; }
+  .customer-nav nav { display: none; position: absolute; top: 100%; left: 0; right: 0; padding: 16px; border-bottom: 1px solid var(--line); background: white; box-shadow: var(--rw-shadow-nav); }
+  .customer-nav nav[data-expanded="true"] { display: grid; gap: 12px; animation: routewell-menu 200ms var(--rw-ease); }
+  .customer-nav-links { flex-direction: column; align-items: stretch; gap: 0; }
+  .customer-nav-links > a { min-height: 48px; }
+  .customer-nav-links > a:not(.customer-button)::after { right: auto; width: 32px; }
+  .customer-nav-account { padding-top: 12px; border-top: 1px solid var(--line); }
+  .customer-nav-account .customer-button { margin-block: 8px; }
+  .customer-avatar-popover { position: static; }
+  .customer-footer > .customer-container { grid-template-columns: 1fr; gap: 32px; }
+  .customer-footer-columns { grid-template-columns: 1.3fr 1fr .8fr; gap: 12px; font-size: 15px; }
+  .customer-footer-bottom { gap: 12px; }
+  @keyframes routewell-menu { from { transform: translateY(-8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+}

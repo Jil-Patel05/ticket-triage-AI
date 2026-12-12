@@ -2,6 +2,14 @@
 
 @theme inline {
   --font-sans: 'Atkinson Hyperlegible Next Variable', 'Public Sans', sans-serif;
+  --font-display: var(--rw-font-display);
+  --color-canvas: var(--rw-canvas);
+  --color-brand: var(--rw-brand);
+  --color-brand-deep: var(--rw-brand-deep);
+  --color-brand-soft: var(--rw-brand-soft);
+  --color-sun: var(--rw-sun);
+  --color-sun-soft: var(--rw-sun-soft);
+  --color-sky-soft: var(--rw-sky-soft);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-ink: var(--ink);

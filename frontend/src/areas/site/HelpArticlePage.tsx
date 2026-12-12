@@ -48,7 +48,7 @@ export default function HelpArticlePage({ session }: { session: Session | null }
     queryFn: ({ signal }) => api<HelpArticle>(`/public/help/articles/${encodeURIComponent(slug)}`, { signal }),
   })
   const article = detail.data
-  usePageMetadata(article?.title ?? 'Help article', article?.summary ?? 'Read an AcmeCloud Support help article.')
+  usePageMetadata(article?.title ?? 'Help article', article?.summary ?? 'Read an Routewell help article.')
   return (
     <div className="help-detail">
       <nav className="help-breadcrumb" aria-label="Breadcrumb">

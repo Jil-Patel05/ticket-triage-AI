@@ -1,0 +1,98 @@
+{
+  "samples": [
+    {
+      "time": 425,
+      "cards": [
+        {
+          "lines": [
+            0.684643,
+            0,
+            0
+          ],
+          "ringOpacity": "0",
+          "durations": [
+            850,
+            850
+          ]
+        },
+        {
+          "lines": [
+            0.684643,
+            0,
+            0
+          ],
+          "ringOpacity": "0",
+          "durations": [
+            850
+          ]
+        }
+      ]
+    },
+    {
+      "time": 1275,
+      "cards": [
+        {
+          "lines": [
+            1,
+            0.684643,
+            0
+          ],
+          "ringOpacity": "0",
+          "durations": [
+            850,
+            850
+          ]
+        },
+        {
+          "lines": [
+            1,
+            0,
+            0
+          ],
+          "ringOpacity": "0",
+          "durations": [
+            850
+          ]
+        }
+      ]
+    },
+    {
+      "time": 2500,
+      "cards": [
+        {
+          "lines": [
+            1,
+            1,
+            0
+          ],
+          "ringOpacity": "1",
+          "durations": [
+            850,
+            850
+          ]
+        },
+        {
+          "lines": [
+            1,
+            0,
+            0
+          ],
+          "ringOpacity": "1",
+          "durations": [
+            850
+          ]
+        }
+      ]
+    }
+  ],
+  "reducedMotion": [
+    {
+      "animations": 0,
+      "currentRing": "4px"
+    },
+    {
+      "animations": 0,
+      "currentRing": "4px"
+    }
+  ]
+}
