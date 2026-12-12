@@ -1,0 +1,18 @@
+{
+  "page": "/help",
+  "version": "13.8.0",
+  "mode": "Mobile defaults; Docker production build",
+  "authenticated": false,
+  "url": "http://127.0.0.1:3001/help",
+  "scores": {
+    "performance": 100,
+    "accessibility": 100
+  },
+  "metrics": {
+    "first-contentful-paint": "0.9 s",
+    "largest-contentful-paint": "1.9 s",
+    "total-blocking-time": "40 ms",
+    "cumulative-layout-shift": "0",
+    "speed-index": "1.0 s"
+  }
+}

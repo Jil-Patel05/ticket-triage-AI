@@ -1,0 +1,12 @@
+/* Routewell motion helpers. Animate ONLY transform and opacity.
+   Content must stay visible if JavaScript fails: only hide elements after JS has marked <html class="js">. */
+.js .rw-reveal { opacity: 0; transform: translateY(16px); transition: opacity var(--rw-dur-3) var(--rw-ease), transform var(--rw-dur-3) var(--rw-ease); }
+.js .rw-reveal.is-in { opacity: 1; transform: none; }
+.rw-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size var(--rw-dur-2) var(--rw-ease); }
+.rw-link:hover, .rw-link:focus-visible { background-size: 100% 2px; }   /* thin underline that slides in */
+.rw-press { transition: transform var(--rw-dur-1) var(--rw-ease); }
+.rw-press:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .js .rw-reveal { opacity: 1; transform: none; transition: none; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

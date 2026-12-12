@@ -9,7 +9,7 @@ import { RaiseLink, usePageMetadata } from '../site/SiteLayout'
 import { requestTabs, requestUrl, type RequestCounts, type RequestPage } from './requests'
 
 export function MyRequestsPage({ session }: { session: Session }) {
-  usePageMetadata('My requests', 'Follow your AcmeCloud support requests.')
+  usePageMetadata('Your requests', 'Follow your Routewell support requests.')
   const [params, setParams] = useSearchParams()
   const tab = requestTabs.find(item => item.key === params.get('tab'))?.key ?? 'open'
   const query = (params.get('q') ?? '').trim().slice(0, 200)

@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
-import { ChevronDown, Headset, Menu } from 'lucide-react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { ChevronDown, Menu, X } from 'lucide-react'
+import { useMotionValueEvent, useScroll } from 'motion/react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import type { Session } from '../../api'
 import { ServiceNotices } from './ServiceNotices'
 import { NotificationBell } from '../../components/NotificationBell'
+import { BrandLogo } from '../../components/BrandLogo'
+export { usePageMetadata } from '../../components/PageMetadata'
 
 const raisePath = '/portal/new'
-export const supportEmail = 'support@acmecloud.example'
+export const supportEmail = 'support@routewell.example'
 export const supportHours = 'Monday to Friday, 9:00 to 18:00 IST'
 
 export function RaiseLink({ session, primary = false }: { session: Session | null; primary?: boolean }) {
@@ -18,6 +21,10 @@ export function RaiseLink({ session, primary = false }: { session: Session | nul
 export function SiteLayout({ session, onSignOut }: { session: Session | null; onSignOut: () => void }) {
   const { key, pathname, hash } = useLocation()
   const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const { scrollY } = useScroll()
+  useMotionValueEvent(scrollY, 'change', y => setScrolled(y > 24))
   const expanded = openMenu === key
   const requester = session?.user.role === 'REQUESTER' ? session.user : null
   const portal = pathname === '/portal' || pathname.startsWith('/portal/')
@@ -27,14 +34,25 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
     else if (!hash) window.scrollTo(0, 0)
   }, [pathname, hash])
 
+  useEffect(() => {
+    function closeMenu(event: KeyboardEvent) {
+      if (event.key === 'Escape' && expanded) {
+        setOpenMenu(null)
+        menuButton.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', closeMenu)
+    return () => window.removeEventListener('keydown', closeMenu)
+  }, [expanded])
+
   return (
-    <div data-area="portal" className="customer-area">
+    <div data-area="site" className="customer-area">
       <a className="skip-link" href="#customer-main">Skip to content</a>
-      <header className="customer-header">
+      <header className="customer-header" data-scrolled={scrolled}>
         <div className="customer-container customer-nav">
-          <Link className="customer-brand" to="/"><Headset size={24} aria-hidden="true" />AcmeCloud Support</Link>
-          <button className="customer-button customer-menu" type="button" aria-expanded={expanded} aria-controls="customer-navigation"
-            onClick={() => setOpenMenu(expanded ? null : key)}><Menu size={18} aria-hidden="true" /> Menu</button>
+          <Link className="customer-brand" to="/" onClick={() => setOpenMenu(null)}><BrandLogo /></Link>
+          <button ref={menuButton} className="customer-button customer-menu" type="button" aria-expanded={expanded} aria-controls="customer-navigation"
+            onClick={() => setOpenMenu(expanded ? null : key)}>{expanded ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />} Menu</button>
           <nav id="customer-navigation" aria-label="Main navigation" data-expanded={expanded}>
             <div className="customer-nav-links">
               <Link to="/" aria-current={pathname === '/' && !hash ? 'page' : undefined}>Home</Link>
@@ -78,12 +96,13 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
           </nav>
         </div>
       </header>
-      <main id="customer-main" className="customer-container customer-main" data-portal={portal} tabIndex={-1}>
+      <main id="customer-main" className="customer-container customer-main" data-home={pathname === '/'} data-portal={portal} tabIndex={-1}>
         {portal && requester && <ServiceNotices />}
-        <Outlet />
+        <Suspense fallback={<p className="customer-card" role="status">Loading…</p>}><Outlet /></Suspense>
       </main>
       <footer className="customer-footer">
         <div className="customer-container">
+          <Link className="customer-footer-brand" to="/" aria-label="Routewell home"><BrandLogo decorative /></Link>
           <div className="customer-footer-columns">
             <nav aria-label="Support"><strong>Support</strong><RaiseLink session={session} />
               {(!session || requester) && <Link to="/portal">My requests</Link>}
@@ -94,24 +113,10 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
           </div>
           <div className="customer-footer-bottom">
             <p><a href={`mailto:${supportEmail}`}>{supportEmail}</a> · {supportHours}</p>
-            <p>© 2026 AcmeCloud</p>
+            <p>© 2026 Routewell</p>
           </div>
         </div>
       </footer>
     </div>
   )
-}
-
-export function usePageMetadata(title: string, description: string) {
-  useEffect(() => {
-    const previousTitle = document.title
-    const meta = document.querySelector('meta[name="description"]')
-    const previousDescription = meta?.getAttribute('content')
-    document.title = `${title} | AcmeCloud Support`
-    meta?.setAttribute('content', description)
-    return () => {
-      document.title = previousTitle
-      if (previousDescription != null) meta?.setAttribute('content', previousDescription)
-    }
-  }, [title, description])
 }

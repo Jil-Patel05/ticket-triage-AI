@@ -1,10 +1,13 @@
-import { Activity, ChevronDown, CreditCard, KeyRound, Lightbulb, Plug2 } from 'lucide-react'
+import { Activity, Check, CreditCard, KeyRound, Lightbulb, Plug2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Session } from '../../api'
 import { RequestTracker } from '../../components/portal/RequestTracker'
 import { HelpSearch, PopularArticles, helpUrl, type Topic } from './HelpContent'
 import { ServiceNotices } from './ServiceNotices'
 import { RaiseLink, usePageMetadata } from './SiteLayout'
+import { HeroLayers, PageRoute, Reveal, RoutePin, RouteSteps } from '../../components/SiteMotion'
+import { SiteFaq } from '../../components/SiteFaq'
+import skyline from '../../assets/brand/footer/closing-skyline.svg'
 
 const popularTopics: Array<{ label: string; topic: Topic }> = [
   { label: 'Sign-in problems', topic: 'LOGIN_ACCESS' },
@@ -37,88 +40,88 @@ const faq = [
 ]
 
 export function HomePage({ session }: { session: Session | null }) {
-  usePageMetadata('Get help', 'Find answers to common AcmeCloud questions, contact support, and follow your support requests.')
+  usePageMetadata('', 'Find answers to common AcmeCloud questions, contact support, and follow your support requests.')
   const staff = session && session.user.role !== 'REQUESTER'
   return (
     <>
+      <PageRoute />
       <section className="site-hero">
-        <div className="site-hero-content">
-          <h1>Get help, and see exactly where your request stands</h1>
-          <p>Tell us what is wrong. We send it to the right team, and you follow every update in one place.</p>
-          <HelpSearch example />
-          <div className="customer-actions site-hero-actions">
-            {staff ? <Link className="customer-button customer-primary" to="/app/tickets">Open agent workspace</Link> : (
-              <><RaiseLink session={session} primary /><Link className="customer-button" to="/portal">Track my requests</Link></>
-            )}
+        <HeroLayers />
+        <div className="customer-container site-hero-inner">
+          <div className="site-hero-content">
+            <h1>Get help, and see exactly where your request stands</h1>
+            <p>Tell us what is wrong. We send it to the right team, and you follow every update in one place.</p>
+            <HelpSearch example />
+            <div className="customer-actions site-hero-actions">
+              {staff ? <Link className="customer-button customer-primary" to="/app/tickets">Open agent workspace</Link> : (
+                <><RaiseLink session={session} primary /><Link className="customer-button" to="/portal">Track my requests</Link></>
+              )}
+            </div>
+            <ul className="site-topic-links" aria-label="Popular topics">
+              {popularTopics.map(({ label, topic }) => <li key={topic}><Link to={helpUrl('', topic)}>{label}</Link></li>)}
+            </ul>
           </div>
-          <ul className="site-topic-links" aria-label="Popular topics">
-            {popularTopics.map(({ label, topic }) => <li key={topic}><Link to={helpUrl('', topic)}>{label}</Link></li>)}
-          </ul>
-        </div>
-        <div className="site-hero-preview" aria-hidden="true">
-          <div className="site-ticket site-ticket-front">
-            <p>Can't sign in after changing my password</p>
-            <RequestTracker step={3} animate />
+          <div className="site-hero-preview" aria-hidden="true">
+            <div className="site-ticket site-ticket-front">
+              <p>Can't sign in after changing my password</p>
+              <RequestTracker step={3} animate />
+            </div>
+            <div className="site-ticket site-ticket-back">
+              <p>Charged twice this month</p>
+              <RequestTracker step={2} animate />
+            </div>
           </div>
-          <div className="site-ticket site-ticket-back">
-            <p>Charged twice this month</p>
-            <RequestTracker step={2} />
-          </div>
-        </div>
-      </section>
-
-      <ServiceNotices />
-
-      <section className="site-section" id="services">
-        <h2>What we can help with</h2>
-        <div className="site-service-grid">
-          {services.map(({ title, body, icon: Icon, tone, topic }) => (
-            <article key={title} className="site-service" data-tone={tone}>
-              <Icon size={26} aria-hidden="true" />
-              <h3>{title}</h3>
-              <p>{body}</p>
-              <div className="customer-actions"><Link to={helpUrl('', topic)}>See help articles</Link><RaiseLink session={session} /></div>
-            </article>
-          ))}
         </div>
       </section>
 
-      <section className="site-section site-how">
-        <div>
-          <h2>From problem to solution</h2>
-          <ol className="site-steps">
-            {steps.map(([title, body], index) => (
-              <li key={title}><span aria-hidden="true">{index + 1}</span><div><h3>{title}</h3><p>{body}</p></div></li>
+      <div className="customer-container site-home-content">
+        <ServiceNotices />
+
+        <section className="site-section" id="services">
+          <h2>What we can help with</h2>
+          <div className="site-service-grid">
+            {services.map(({ title, body, icon: Icon, tone, topic }, index) => (
+              <Reveal key={title} delay={index * 0.08} y={20} className="site-service-reveal">
+                <article className="site-service" data-tone={tone}>
+                  <Icon size={26} aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                  <div className="customer-actions"><Link to={helpUrl('', topic)}>See help articles</Link><RaiseLink session={session} /></div>
+                </article>
+              </Reveal>
             ))}
-          </ol>
-        </div>
-        <div className="customer-card site-how-preview"><RequestTracker step={3} /></div>
-      </section>
+          </div>
+        </section>
 
-      <section className="site-section site-expect">
-        <h2>What you can expect</h2>
-        <ul>
-          <li>A reference number for every request.</li>
-          <li>Every update in one place: on the request page and in the bell menu.</li>
-          <li>A person reviews anything the system is not sure about.</li>
-        </ul>
-      </section>
+        <section className="site-section site-how">
+          <div>
+            <h2>From problem to solution</h2>
+            <RouteSteps steps={steps} />
+          </div>
+          <div className="customer-card site-how-preview"><RequestTracker step={3} /></div>
+        </section>
 
-      <PopularArticles limit={6} />
+        <section className="site-section site-expect">
+          <h2>What you can expect</h2>
+          <ul>
+            {['A reference number for every request.', 'Every update in one place: on the request page and in the bell menu.',
+              'A person reviews anything the system is not sure about.'].map((text, index) =>
+              <li key={text}><Reveal delay={index * 0.1}><Check size={18} aria-hidden="true" /><span>{text}</span></Reveal></li>)}
+          </ul>
+        </section>
 
-      <section className="site-section site-faq">
-        <h2>Questions we hear often</h2>
-        {faq.map(([question, answer]) => (
-          <details key={question} name="support-faq">
-            <summary>{question}<ChevronDown size={20} aria-hidden="true" /></summary>
-            <p>{answer}</p>
-          </details>
-        ))}
-      </section>
+        <PopularArticles limit={6} />
+
+        <SiteFaq items={faq} />
+      </div>
 
       {!staff && <section className="site-section site-closing">
-        <div><h2>Still stuck?</h2><p>Raise a request and we will take it from here.</p></div>
-        <RaiseLink session={session} primary />
+        <div className="customer-container site-closing-content">
+          <div><h2>Still stuck?</h2><p>Raise a request and we will take it from here.</p></div>
+          <RaiseLink session={session} primary />
+        </div>
+        <Reveal y={16} className="closing-skyline"><img src={skyline} alt="" width="1920" height="180" loading="lazy" /></Reveal>
+        <RoutePin closing />
       </section>}
     </>
   )

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  BarChart3, FlaskConical, Headset, Inbox, Keyboard, Moon, PanelLeftClose, Play,
+  BarChart3, FlaskConical, Inbox, Keyboard, Moon, PanelLeftClose, Play,
   PanelLeftOpen, Search, Sun, Users, LogOut, BookOpen, Megaphone,
 } from 'lucide-react'
 import { api, type Session, type StaffSession, type StaffUser } from '../api'
@@ -10,6 +10,8 @@ import { IndexingProgress } from './IndexingProgress'
 import { SearchPalette } from './SearchPalette'
 import { ignoreLetterShortcut } from '../shortcuts'
 import { NotificationBell } from './NotificationBell'
+import { BrandLogo } from './BrandLogo'
+import { useDocumentTitle } from './PageMetadata'
 
 const adminSections = [
   { label: 'Analytics', icon: BarChart3, path: '/app/analytics' },
@@ -58,10 +60,7 @@ export function ThemeToggle() {
 
 export function Brand() {
   return (
-    <div className="brand">
-      <span className="brand-icon"><Headset size={20} aria-hidden="true" /></span>
-      <span className="sidebar-label">AcmeCloud</span>
-    </div>
+    <Link className="brand" to="/" aria-label="Routewell home"><BrandLogo workspace decorative /></Link>
   )
 }
 
@@ -75,6 +74,12 @@ export function Shell({ session, onSignOut, onSessionChange, characterShortcuts,
   const help = useRef<HTMLDialogElement>(null)
   const main = useRef<HTMLElement>(null)
   const { pathname } = useLocation()
+  const ticketId = pathname.match(/^\/app\/tickets\/(\d+)$/)?.[1]
+  const title = ticketId ? `Ticket #${ticketId}` : pathname === '/app/tickets/new' ? 'New ticket'
+    : pathname.startsWith('/app/tickets/') ? 'Edit ticket'
+    : pathname === '/app/search' ? 'Search' : pathname === '/app/team' ? 'Team'
+    : adminSections.find(section => section.path === pathname)?.label ?? 'Tickets'
+  useDocumentTitle(title)
   const previousPath = useRef(pathname)
   const client = useQueryClient()
   const SidebarIcon = collapsed ? PanelLeftOpen : PanelLeftClose

@@ -5,13 +5,8 @@ import { Check } from 'lucide-react'
 import { api, ApiError, type Session } from '../../api'
 import { RequestTracker } from '../../components/portal/RequestTracker'
 import { usePageMetadata } from './SiteLayout'
-
-export const demoUsers = [
-  { label: 'Requester', email: 'ravi@customer.test' },
-  { label: 'Agent', email: 'agent.identity@acmecloud.test' },
-  { label: 'Team lead', email: 'lead.identity@acmecloud.test' },
-  { label: 'Admin', email: 'admin@acmecloud.test' },
-]
+import { BrandLogo } from '../../components/BrandLogo'
+import { demoUsers } from './demoUsers'
 
 type Credentials = { email: string; password: string; fullName?: string }
 
@@ -19,8 +14,8 @@ export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth:
   const { state } = useLocation()
   const [showPassword, setShowPassword] = useState(false)
   const [meetsPasswordLength, setMeetsPasswordLength] = useState(false)
-  const title = signup ? 'Create an account' : 'Sign in to AcmeCloud'
-  usePageMetadata(title, signup ? 'Create an account for AcmeCloud Support.' : 'Sign in to AcmeCloud Support.')
+  const title = signup ? 'Create an account' : 'Sign in to Routewell'
+  usePageMetadata(signup ? 'Create account' : 'Sign in', signup ? 'Create an account for Routewell.' : 'Sign in to Routewell.')
   const demo = useQuery({
     queryKey: ['demo-sign-in'], enabled: !signup, queryFn: () => api<{ enabled: boolean }>('/auth/demo'),
   })
@@ -45,6 +40,7 @@ export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth:
   return (
     <div className="site-auth-grid">
       <section className="customer-card customer-auth">
+        <BrandLogo decorative />
         <h1>{title}</h1>
         {signup && state?.returnTo === '/portal/new' && <p>Create an account to raise and track requests.</p>}
         <form className="customer-form" onSubmit={submit}>

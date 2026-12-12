@@ -6,7 +6,7 @@ import { usePageMetadata } from '../site/SiteLayout'
 export function AccountPage({ session, onProfileChange, onSignOut }: {
   session: Session; onProfileChange: (session: Session) => void; onSignOut: () => void
 }) {
-  usePageMetadata('Account', 'Manage your AcmeCloud Support account.')
+  usePageMetadata('Account', 'Manage your Routewell account.')
   const token = session.token
   const profile = useMutation({
     mutationFn: (fullName: string) => api<Requester>('/me', { token, method: 'PATCH', body: { fullName } }),

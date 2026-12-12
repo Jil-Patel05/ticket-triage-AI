@@ -1,0 +1,55 @@
+/* Routewell design tokens. Public site and portal are LIGHT ONLY.
+   Scope them to the site/portal root: <div data-area="site"> ... </div>
+   The agent workspace keeps its own light/dark tokens but should adopt --rw-brand, --rw-sun and the fonts. */
+:root {
+  /* colour */
+  --rw-canvas: #F7FAFB;      /* page background (cool white) */
+  --rw-surface: #FFFFFF;     /* navbar, forms, cards */
+  --rw-ink: #12222D;         /* text and headings */
+  --rw-ink-soft: #4A5B68;    /* secondary text */
+  --rw-line: #E1E8EC;        /* borders and dividers */
+  --rw-brand: #0B7A75;       /* primary buttons, links, focus ring */
+  --rw-brand-hover: #096560;
+  --rw-brand-deep: #07514E;  /* headings on tint bands, closing skyline */
+  --rw-brand-soft: #E1F3F1;  /* tint bands and tiles */
+  --rw-sun: #FFB020;         /* small highlights only */
+  --rw-sun-soft: #FFF1CF;
+  --rw-sky-soft: #E3EEFF;
+  --rw-danger: #B3261E;
+  /* hero scene colours (same as the hero layer SVGs) */
+  --rw-sky-top: #D5EFEC; --rw-city-far: #CFE8E5; --rw-city-near: #9FD0CB;
+
+  /* status pills: text on tint (always show the label text and an icon too) */
+  --rw-st-received: #566877;  --rw-st-received-bg: #EAF0F4;
+  --rw-st-team: #1F5FCC;      --rw-st-team-bg: #E3EEFF;
+  --rw-st-progress: #0B6E69;  --rw-st-progress-bg: #E1F3F1;
+  --rw-st-waiting: #8A5300;   --rw-st-waiting-bg: #FFF1CF;
+  --rw-st-resolved: #1F7A4A;  --rw-st-resolved-bg: #E2F5EA;
+  --rw-st-closed: #5E6B76;    --rw-st-closed-bg: #EEF1F3;
+
+  /* type: install @fontsource-variable/bricolage-grotesque and @fontsource-variable/atkinson-hyperlegible-next */
+  --rw-font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  --rw-font-body: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  /* shape and depth */
+  --rw-r-pill: 999px; --rw-r-control: 10px; --rw-r-surface: 16px;
+  --rw-shadow-float: 0 18px 40px rgba(6, 22, 30, .18);   /* floating things only */
+  --rw-shadow-nav: 0 6px 20px rgba(6, 22, 30, .08);       /* navbar once scrolled */
+
+  /* motion */
+  --rw-ease: cubic-bezier(.2, .7, .2, 1);
+  --rw-dur-1: 200ms; --rw-dur-2: 400ms; --rw-dur-3: 700ms;
+}
+[data-area="site"] { color-scheme: light; background: var(--rw-canvas); color: var(--rw-ink); font-family: var(--rw-font-body); }
+[data-area="site"] h1, [data-area="site"] h2, [data-area="site"] h3 { font-family: var(--rw-font-display); letter-spacing: -0.02em; }
+[data-area="site"] {
+  --canvas: var(--rw-canvas); --surface: var(--rw-surface);
+  --paper: var(--rw-canvas); --ink: var(--rw-ink); --ink-soft: var(--rw-ink-soft);
+  --ink-muted: var(--rw-ink-soft); --line: var(--rw-line);
+  --brand: var(--rw-brand); --brand-hover: var(--rw-brand-hover);
+  --brand-deep: var(--rw-brand-deep); --brand-soft: var(--rw-brand-soft);
+  --sun: var(--rw-sun); --sun-soft: var(--rw-sun-soft); --sky-soft: var(--rw-sky-soft);
+  --danger: var(--rw-danger); --radius-pill: var(--rw-r-pill);
+  --radius-control: var(--rw-r-control); --radius-panel: var(--rw-r-surface);
+}
+:focus-visible { outline: 2px solid var(--rw-brand); outline-offset: 3px; }

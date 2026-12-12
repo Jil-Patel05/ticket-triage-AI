@@ -1,0 +1,194 @@
+{
+  "results": [
+    {
+      "name": "home",
+      "width": 1440,
+      "path": "/",
+      "title": "Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 2
+    },
+    {
+      "name": "help",
+      "width": 1440,
+      "path": "/help",
+      "title": "Help center | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 2
+    },
+    {
+      "name": "contact",
+      "width": 1440,
+      "path": "/contact",
+      "title": "Contact | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 2
+    },
+    {
+      "name": "sign-in",
+      "width": 1440,
+      "path": "/login",
+      "title": "Sign in | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 3
+    },
+    {
+      "name": "home",
+      "width": 1024,
+      "path": "/",
+      "title": "Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 2
+    },
+    {
+      "name": "help",
+      "width": 1024,
+      "path": "/help",
+      "title": "Help center | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 2
+    },
+    {
+      "name": "contact",
+      "width": 1024,
+      "path": "/contact",
+      "title": "Contact | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 2
+    },
+    {
+      "name": "sign-in",
+      "width": 1024,
+      "path": "/login",
+      "title": "Sign in | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 3
+    },
+    {
+      "name": "home",
+      "width": 390,
+      "path": "/",
+      "title": "Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 2
+    },
+    {
+      "name": "help",
+      "width": 390,
+      "path": "/help",
+      "title": "Help center | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 2
+    },
+    {
+      "name": "contact",
+      "width": 390,
+      "path": "/contact",
+      "title": "Contact | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 2
+    },
+    {
+      "name": "sign-in",
+      "width": 390,
+      "path": "/login",
+      "title": "Sign in | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 3
+    },
+    {
+      "name": "home-responsive",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "name": "home-responsive",
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "name": "home-responsive",
+      "width": 360,
+      "overflow": false
+    },
+    {
+      "name": "home-responsive",
+      "width": 1920,
+      "overflow": false
+    },
+    {
+      "name": "my-requests",
+      "width": 1440,
+      "path": "/portal",
+      "title": "Your requests | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 2
+    },
+    {
+      "name": "request",
+      "width": 1440,
+      "path": "/portal/requests/424",
+      "title": "#424 Request | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 2
+    },
+    {
+      "name": "my-requests",
+      "width": 1024,
+      "path": "/portal",
+      "title": "Your requests | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 2
+    },
+    {
+      "name": "request",
+      "width": 1024,
+      "path": "/portal/requests/424",
+      "title": "#424 Request | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 2
+    },
+    {
+      "name": "my-requests",
+      "width": 390,
+      "path": "/portal",
+      "title": "Your requests | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 2
+    },
+    {
+      "name": "request",
+      "width": 390,
+      "path": "/portal/requests/424",
+      "title": "#424 Request | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 2
+    },
+    {
+      "name": "agent-ticket",
+      "width": 1440,
+      "path": "/app/tickets/445",
+      "title": "Ticket #445 | Routewell",
+      "scrollWidth": 1440,
+      "brandVisible": 1
+    },
+    {
+      "name": "agent-ticket",
+      "width": 1024,
+      "path": "/app/tickets/445",
+      "title": "Ticket #445 | Routewell",
+      "scrollWidth": 1024,
+      "brandVisible": 1
+    },
+    {
+      "name": "agent-ticket",
+      "width": 390,
+      "path": "/app/tickets/445",
+      "title": "Ticket #445 | Routewell",
+      "scrollWidth": 390,
+      "brandVisible": 1
+    }
+  ],
+  "errors": [],
+  "screenshotCount": 25
+}

@@ -1,6 +1,18 @@
-# Smart Support Ticket Triage
+# Routewell
 
-AcmeCloud is a fictional support workspace for AI-assisted support triage. Tickets are saved immediately, then a worker classifies them, suggests their priority, and routes them to the category's mapped team when confidence is high.
+![Routewell](frontend/src/assets/brand/logo/routewell-logo.svg)
+
+Routewell is a support workspace for AI-assisted support triage. AcmeCloud remains the fictional customer product in demo tickets and help articles. Tickets are saved immediately, then a worker classifies them, suggests their priority, and routes them to the category's mapped team when confidence is high.
+
+## Routewell interface
+
+The public site, sign-in pages, and requester portal use the supplied Routewell design: a layered SVG city hero, request trackers, service tiles, a skyline closing band, responsive navigation, and scroll animations that respect reduced motion. The agent workspace keeps its existing layout and light/dark themes, with Routewell logos, icons, titles, and brand colours.
+
+Both hero request trackers use the original smooth animation: 850ms line fills with staggered status-ring and checkmark fades. Reduced motion shows their final states immediately.
+
+Logos, icons, hero layers, and the closing skyline live in `frontend/src/assets/brand/` and are imported by React and CSS. Vite gives the assets cacheable build filenames. Browser icons, the manifest, and the share image live in `frontend/public/`. Both fonts are self-hosted. Non-home screens and the animation engine load separately to keep the first render small; the hero headline appears immediately. The app has no dependency on the original UI kit folder.
+
+See the [implementation guide](docs/routewell/UI-SPEC.md), [approved reference](docs/routewell/hero-reference.png), and [validation and screenshots](docs/routewell/QA.md). Demo article copy, sample tickets, demo credentials, existing storage keys, and API behaviour are preserved.
 
 ## Run locally
 
@@ -18,7 +30,7 @@ The frontend starts after the API finishes startup and seeds the demo accounts. 
 
 | Open | What to check |
 | --- | --- |
-| [AcmeCloud Support](http://localhost:3000/) | Browse services, see the request tracker, and look for help. |
+| [Routewell](http://localhost:3000/) | Browse services, see the request tracker, and look for help. |
 | [Help center](http://localhost:3000/help) | Search 12 articles across five topics, open an article, and vote on whether it helped. |
 | [Contact](http://localhost:3000/contact) | Find support hours and placeholder contact details. |
 | [My requests](http://localhost:3000/portal) | Sign in as a requester to search, filter, and follow your support requests. |

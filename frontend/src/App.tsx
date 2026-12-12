@@ -2,15 +2,17 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Session, type User } from './api'
-import { AuthPage, demoUsers } from './areas/site/AuthPage'
+import { demoUsers } from './areas/site/demoUsers'
 import { customerHome, LegacyStaffRedirect, SignInRedirect, signedInDestination } from './areas/site/navigation'
 import { SiteLayout } from './areas/site/SiteLayout'
 import { HomePage } from './areas/site/HomePage'
-import { HelpPage } from './areas/site/HelpPage'
-import { ContactPage } from './areas/site/ContactPage'
-import { AccountPage } from './areas/portal/AccountPage'
-import { MyRequestsPage } from './areas/portal/MyRequestsPage'
-import { RaiseRequestPage } from './areas/portal/RaiseRequestPage'
+
+const AuthPage = lazy(() => import('./areas/site/AuthPage').then(module => ({ default: module.AuthPage })))
+const HelpPage = lazy(() => import('./areas/site/HelpPage').then(module => ({ default: module.HelpPage })))
+const ContactPage = lazy(() => import('./areas/site/ContactPage').then(module => ({ default: module.ContactPage })))
+const AccountPage = lazy(() => import('./areas/portal/AccountPage').then(module => ({ default: module.AccountPage })))
+const MyRequestsPage = lazy(() => import('./areas/portal/MyRequestsPage').then(module => ({ default: module.MyRequestsPage })))
+const RaiseRequestPage = lazy(() => import('./areas/portal/RaiseRequestPage').then(module => ({ default: module.RaiseRequestPage })))
 
 const HelpArticlePage = lazy(() => import('./areas/site/HelpArticlePage'))
 const RequestDetailPage = lazy(() => import('./areas/portal/RequestDetailPage'))
@@ -77,7 +79,7 @@ export function App() {
   if (endingDemo) return null
   if (stored && !session) {
     return (
-      <div data-area="portal" className="customer-area">
+      <div data-area="site" className="customer-area">
         <main className="customer-container customer-main">
           {profile.error ? (
             <div role="alert">
