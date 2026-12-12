@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Session, type User } from './api'
-import { AuthPage } from './areas/site/AuthPage'
+import { AuthPage, demoUsers } from './areas/site/AuthPage'
 import { customerHome, LegacyStaffRedirect, SignInRedirect, signedInDestination } from './areas/site/navigation'
 import { SiteLayout } from './areas/site/SiteLayout'
 import { HomePage } from './areas/site/HomePage'
@@ -18,9 +18,15 @@ const StaffWorkspace = lazy(() => import('./areas/app/StaffWorkspace'))
 
 const storageKey = 'ticket-triage-session'
 
-function readSession(): Session | null {
+type StoredSession = Session & { demo: boolean }
+
+function readSession(): StoredSession | null {
   try {
-    return JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+    if (!saved?.token || !saved.user) return null
+    // Older builds saved no login method. An explicit manual login always wins.
+    const demo = saved.demo ?? demoUsers.some(({ email }) => email === saved.user.email)
+    return { ...saved, demo }
   } catch {
     return null
   }
@@ -30,17 +36,19 @@ export function App() {
   const [stored, setSession] = useState(readSession)
   const client = useQueryClient()
   const location = useLocation()
+  const endingDemo = stored?.demo && location.pathname === '/'
   const profile = useQuery({
     queryKey: ['session', stored?.token],
-    enabled: Boolean(stored),
+    enabled: Boolean(stored) && !endingDemo,
     queryFn: ({ signal }) => api<User>('/me', { token: stored?.token, signal }),
   })
   const session = stored && profile.data ? { token: stored.token, user: profile.data } : null
 
-  function signIn(next: Session) {
+  function signIn(next: Session, demo = stored?.demo ?? false) {
     client.setQueryData(['session', next.token], next.user)
-    sessionStorage.setItem(storageKey, JSON.stringify(next))
-    setSession(next)
+    const current = { ...next, demo }
+    sessionStorage.setItem(storageKey, JSON.stringify(current))
+    setSession(current)
   }
   const signOut = useCallback(() => {
     sessionStorage.removeItem(storageKey)
@@ -53,6 +61,20 @@ export function App() {
     return () => window.removeEventListener('triage-session-expired', signOut)
   }, [signOut])
 
+  useEffect(() => {
+    // A restored document can still hold the session from before a trip home.
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) setSession(readSession())
+    }
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [])
+
+  useEffect(() => {
+    if (endingDemo) signOut()
+  }, [endingDemo, signOut])
+
+  if (endingDemo) return null
   if (stored && !session) {
     return (
       <div data-area="portal" className="customer-area">

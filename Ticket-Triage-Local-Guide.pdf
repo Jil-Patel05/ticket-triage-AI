@@ -1,0 +1,226 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /H 3 0 R /B 4 0 R /M 5 0 R >> >> /Contents 7 0 R  >>
+endobj
+7 0 obj
+<< /Length 4085 >>
+stream
+0 0.42 0.37 rg 36 820 523 4 re f
+BT /B 10 Tf 0 0.42 0.37 rg 36 798 Td (TICKET TRIAGE     /     LOCAL TEST ENVIRONMENT) Tj ET
+BT /B 10 Tf 0.07 0.18 0.28 rg 506 798 Td (01  /  02) Tj ET
+BT /B 28 Tf 0.07 0.18 0.28 rg 36 761 Td (Docker containers) Tj ET
+BT /H 11 Tf 0.07 0.18 0.28 rg 36 738 Td (Six services stay running. One setup container exits after downloading the AI models.) Tj ET
+0 0.42 0.37 rg 36 47 523 1 re f
+BT /B 9 Tf 0.07 0.18 0.28 rg 36 27 Td (LOCAL USE ONLY     /     Contains test passwords) Tj ET
+BT /B 9 Tf 0.07 0.18 0.28 rg 476 27 Td (12 DEC 2026) Tj ET
+.95 .97 .98 rg 36 642 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 695 Td (frontend) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 674 Td (3001) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 696 Td (Web interface) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 676 Td (Nginx serves the sign-in page, customer portal and staff workspace.) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 660 Td (It forwards requests from the browser to the API.) Tj ET
+1 1 1 rg 36 563 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 616 Td (api) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 595 Td (8081) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 617 Td (Application server) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 597 Td (Checks passwords and permissions, saves tickets and attachments,) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 581 Td (and sends new or edited tickets to RabbitMQ for processing.) Tj ET
+.95 .97 .98 rg 36 484 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 537 Td (db) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 516 Td (5433) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 538 Td (PostgreSQL with pgvector) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 518 Td (Stores accounts, teams, tickets, messages and predictions. It also) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 502 Td (stores numerical representations of text to find similar requests.) Tj ET
+1 1 1 rg 36 405 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 458 Td (rabbitmq) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 437 Td (5672 / 15672) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 459 Td (Message queue) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 439 Td (Holds jobs until the worker can pick them up. Applications use port) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 423 Td (5672 for messages. The management dashboard uses port 15672.) Tj ET
+.95 .97 .98 rg 36 326 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 379 Td (worker) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 358 Td (Internal) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 380 Td (Background processing) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 360 Td (Reads jobs, compares tickets with past cases and asks Ollama for) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 344 Td (predictions. It saves routing decisions or flags tickets for review.) Tj ET
+1 1 1 rg 36 247 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 300 Td (ollama) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 279 Td (11434) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 301 Td (Local AI models) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 281 Td (Runs nomic-embed-text to compare text by meaning. The configured) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 265 Td (chat model, qwen2.5:0.5b, helps classify incoming tickets.) Tj ET
+.95 .97 .98 rg 36 168 523 75 re f
+BT /B 12 Tf 0 0.42 0.37 rg 46 221 Td (ollama-init) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 46 200 Td (No port) Tj ET
+BT /B 12 Tf 0.07 0.18 0.28 rg 161 222 Td (One-time setup) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 202 Td (Downloads both models once Ollama is ready. An exit code of 0) Tj ET
+BT /H 10.8 Tf 0.07 0.18 0.28 rg 161 186 Td (means setup succeeded and the API and worker can start.) Tj ET
+0.07 0.18 0.28 rg 36 64 523 89 re f
+BT /B 13 Tf 1 1 1 rg 49 130 Td (What happens when a customer submits a ticket?) Tj ET
+BT /H 11 Tf 1 1 1 rg 49 108 Td (The API saves it in PostgreSQL and queues a job. The worker checks similar cases) Tj ET
+BT /H 11 Tf 1 1 1 rg 49 92 Td (and uses Ollama to suggest a team. The staff workspace shows the result through) Tj ET
+BT /H 11 Tf 1 1 1 rg 49 76 Td (the API. Ports shown above are local host ports from this project configuration.) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /H 3 0 R /B 4 0 R /M 5 0 R >> >> /Contents 9 0 R /Annots [10 0 R] >>
+endobj
+9 0 obj
+<< /Length 7155 >>
+stream
+0 0.42 0.37 rg 36 820 523 4 re f
+BT /B 10 Tf 0 0.42 0.37 rg 36 798 Td (TICKET TRIAGE     /     LOCAL TEST ENVIRONMENT) Tj ET
+BT /B 10 Tf 0.07 0.18 0.28 rg 506 798 Td (02  /  02) Tj ET
+BT /B 28 Tf 0.07 0.18 0.28 rg 36 761 Td (Default user accounts) Tj ET
+BT /H 11 Tf 0.07 0.18 0.28 rg 36 738 Td (1 administrator   /   5 team leads   /   10 agents   /   3 requesters) Tj ET
+0 0.42 0.37 rg 36 47 523 1 re f
+BT /B 9 Tf 0.07 0.18 0.28 rg 36 27 Td (LOCAL USE ONLY     /     Contains test passwords) Tj ET
+BT /B 9 Tf 0.07 0.18 0.28 rg 476 27 Td (12 DEC 2026) Tj ET
+.9 .96 .95 rg 36 671 523 52 re f
+BT /B 11 Tf 0.07 0.18 0.28 rg 46 702 Td (Sign in at) Tj ET
+BT /B 11 Tf 0 0.42 0.37 rg 104 702 Td (http://localhost:3001/login) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 46 683 Td (Use the email as the username. The password contains a zero. * marks a Try Demo shortcut.) Tj ET
+0.07 0.18 0.28 rg 36 635 523 24 re f
+BT /B 9 Tf 1 1 1 rg 43 643 Td (ROLE) Tj ET
+BT /B 9 Tf 1 1 1 rg 135 643 Td (NAME) Tj ET
+BT /B 9 Tf 1 1 1 rg 245 643 Td (USERNAME / EMAIL) Tj ET
+BT /B 9 Tf 1 1 1 rg 463 643 Td (PASSWORD) Tj ET
+.9 .96 .95 rg 36 614 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 620 Td (Administration and customer portal) Tj ET
+.95 .97 .98 rg 36 594 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 600 Td (Admin *) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 600 Td (Jordan Lee) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 600 Td (admin@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 600 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 580 Td (Requester *) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 580 Td (Ravi Kumar) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 580 Td (ravi@customer.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 580 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 554 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 560 Td (Requester) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 560 Td (Anu Iyer) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 560 Td (anu@customer.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 560 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 540 Td (Requester) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 540 Td (Sam Taylor) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 540 Td (sam@customer.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 540 Td (Passw0rd!) Tj ET
+.9 .96 .95 rg 36 513 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 519 Td (Identity and Access) Tj ET
+.95 .97 .98 rg 36 493 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 499 Td (Team lead *) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 499 Td (Priya Shah) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 499 Td (lead.identity@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 499 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 479 Td (Agent *) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 479 Td (Ravi Mehta) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 479 Td (agent.identity@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 479 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 453 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 459 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 459 Td (Anika Rao) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 459 Td (agent2.identity@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 459 Td (Passw0rd!) Tj ET
+.9 .96 .95 rg 36 432 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 438 Td (Billing) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 418 Td (Team lead) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 418 Td (Elena Park) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 418 Td (lead.billing@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 418 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 392 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 398 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 398 Td (Mateo Flores) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 398 Td (agent.billing@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 398 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 378 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 378 Td (Nina Patel) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 378 Td (agent2.billing@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 378 Td (Passw0rd!) Tj ET
+.9 .96 .95 rg 36 351 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 357 Td (Engineering) Tj ET
+.95 .97 .98 rg 36 331 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 337 Td (Team lead) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 337 Td (Sam Okafor) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 337 Td (lead.engineering@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 337 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 317 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 317 Td (Mia Chen) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 317 Td (agent.engineering@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 317 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 291 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 297 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 297 Td (Owen Silva) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 297 Td (agent2.engineering@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 297 Td (Passw0rd!) Tj ET
+.9 .96 .95 rg 36 270 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 276 Td (SRE and Infrastructure) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 256 Td (Team lead) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 256 Td (Lina Novak) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 256 Td (lead.sre@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 256 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 230 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 236 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 236 Td (Hugo Costa) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 236 Td (agent.sre@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 236 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 216 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 216 Td (Zara Ahmed) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 216 Td (agent2.sre@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 216 Td (Passw0rd!) Tj ET
+.9 .96 .95 rg 36 189 523 21 re f
+BT /B 10 Tf 0 0.42 0.37 rg 43 195 Td (Customer Support) Tj ET
+.95 .97 .98 rg 36 169 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 175 Td (Team lead) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 175 Td (Avery Reed) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 175 Td (lead.support@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 175 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 155 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 155 Td (Noor Khan) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 155 Td (agent.support@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 155 Td (Passw0rd!) Tj ET
+.95 .97 .98 rg 36 129 523 20 re f
+BT /H 10 Tf 0.07 0.18 0.28 rg 43 135 Td (Agent) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 135 135 Td (Theo Martin) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 245 135 Td (agent2.support@acmecloud.test) Tj ET
+BT /M 10 Tf 0.07 0.18 0.28 rg 463 135 Td (Passw0rd!) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 36 107 Td (These are the initial passwords set when the API creates each account. Restarting the API) Tj ET
+BT /H 10 Tf 0.07 0.18 0.28 rg 36 92 Td (preserves any password changes. Docker was unavailable for live sign-in checks.) Tj ET
+BT /B 10 Tf 0.07 0.18 0.28 rg 36 67 Td (Keep this file private. It contains all 19 local test logins.) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Annot /Subtype /Link /Rect [102 699 263 716] /Border [0 0 0] /A << /S /URI /URI (http://localhost:3001/login) >> >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000266 00000 n 
+0000000334 00000 n 
+0000000478 00000 n 
+0000004615 00000 n 
+0000004775 00000 n 
+0000011982 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+12124
+%%EOF

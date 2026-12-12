@@ -6,7 +6,7 @@ import { api, ApiError, type Session } from '../../api'
 import { RequestTracker } from '../../components/portal/RequestTracker'
 import { usePageMetadata } from './SiteLayout'
 
-const demoUsers = [
+export const demoUsers = [
   { label: 'Requester', email: 'ravi@customer.test' },
   { label: 'Agent', email: 'agent.identity@acmecloud.test' },
   { label: 'Team lead', email: 'lead.identity@acmecloud.test' },
@@ -15,7 +15,7 @@ const demoUsers = [
 
 type Credentials = { email: string; password: string; fullName?: string }
 
-export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth: (session: Session) => void }) {
+export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth: (session: Session, demo: boolean) => void }) {
   const { state } = useLocation()
   const [showPassword, setShowPassword] = useState(false)
   const [meetsPasswordLength, setMeetsPasswordLength] = useState(false)
@@ -25,8 +25,9 @@ export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth:
     queryKey: ['demo-sign-in'], enabled: !signup, queryFn: () => api<{ enabled: boolean }>('/auth/demo'),
   })
   const auth = useMutation({
-    mutationFn: (body: Credentials) => api<Session>(signup ? '/auth/register' : '/auth/login', { method: 'POST', body }),
-    onSuccess: onAuth,
+    mutationFn: ({ credentials }: { credentials: Credentials; demo?: boolean }) =>
+      api<Session>(signup ? '/auth/register' : '/auth/login', { method: 'POST', body: credentials }),
+    onSuccess: (session, { demo }) => onAuth(session, Boolean(demo)),
   })
   const fields = auth.error instanceof ApiError ? auth.error.fields : {}
 
@@ -34,11 +35,11 @@ export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth:
     event.preventDefault()
     if (auth.isPending) return
     const data = new FormData(event.currentTarget)
-    auth.mutate({
+    auth.mutate({ credentials: {
       email: String(data.get('email')).trim(),
       password: String(data.get('password')),
       ...(signup && { fullName: String(data.get('fullName')).trim() }),
-    })
+    } })
   }
 
   return (
@@ -84,7 +85,7 @@ export function AuthPage({ signup = false, onAuth }: { signup?: boolean; onAuth:
             <p>Try a demo account</p>
             <div className="customer-actions">
               {demoUsers.map(({ email, label }) => <button key={email} className="customer-button" type="button"
-                disabled={auth.isPending} onClick={() => auth.mutate({ email, password: 'Passw0rd!' })}>{label}</button>)}
+                disabled={auth.isPending} onClick={() => auth.mutate({ demo: true, credentials: { email, password: 'Passw0rd!' } })}>{label}</button>)}
             </div>
           </div>
         )}
