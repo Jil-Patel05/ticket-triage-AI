@@ -63,10 +63,15 @@ export function SiteLayout({ session, onSignOut }: { session: Session | null; on
                     </div>
                   </details>
                 </>
-              ) : session ? <Link to="/app/tickets">Agent workspace</Link> : (
+              ) : session ? (
+                <>
+                  <Link to="/app/tickets">Agent workspace</Link>
+                  <button className="customer-button" type="button" onClick={onSignOut}>Sign out</button>
+                </>
+              ) : (
                 <>
                   <NavLink to="/login">Sign in</NavLink>
-                  <Link className="customer-button customer-primary" to="/signup">Get started</Link>
+                  <Link className="customer-button customer-primary" to="/signup">Get Started</Link>
                 </>
               )}
             </div>

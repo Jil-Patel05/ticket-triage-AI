@@ -215,8 +215,19 @@ class PortalRequests {
 
     private void reopenLocked(long requester, long id) {
         conversation.setActor(requester);
+        // A request linked before triage can reach resolution without ever getting its own team.
         jdbc.sql("""
+                WITH RECURSIVE original(id, duplicate_of_id, team_id) AS (
+                    SELECT primary_ticket.id, primary_ticket.duplicate_of_id, primary_ticket.team_id
+                    FROM tickets reopened JOIN tickets primary_ticket ON primary_ticket.id = reopened.duplicate_of_id
+                    WHERE reopened.id = :id AND reopened.requester_id = :requester AND reopened.team_id IS NULL
+                    UNION
+                    SELECT parent.id, parent.duplicate_of_id, parent.team_id
+                    FROM original child JOIN tickets parent ON parent.id = child.duplicate_of_id
+                    WHERE child.team_id IS NULL
+                )
                 UPDATE tickets SET status = CASE WHEN assignee_id IS NULL THEN 'ROUTED' ELSE 'IN_PROGRESS' END,
+                    team_id = COALESCE(team_id, (SELECT team_id FROM original WHERE team_id IS NOT NULL)),
                     reopen_count = reopen_count + 1, closed_at = NULL, resolved_at = NULL,
                     customer_reply_pending = true, updated_at = now()
                 WHERE id = :id AND requester_id = :requester
